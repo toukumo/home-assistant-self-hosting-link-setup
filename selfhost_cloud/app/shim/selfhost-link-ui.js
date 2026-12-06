@@ -7,8 +7,10 @@
 //
 // What it changes (Home Assistant 2026.10 to 2026.12, Link or Cloud wording):
 // - Account card: "Self-hosted Link account" title, an honest Subscription
-//   line, no "Manage account" or other account.nabucasa.com buttons, no
-//   "Thank you"/funding text, and the "is ready" text names the own server.
+//   line, no account.nabucasa.com buttons, no "Thank you"/funding text, and
+//   the "is ready" text names the own server. "Manage account" is replaced by
+//   a button that opens the server's own account page, already signed in
+//   (shim 1.8.0, selfhost_portal.py; administrators only, hidden otherwise).
 // - Remote access: no external activation switch (the server has no account
 //   portal), no custom domain tip, no nabucasa.com links, and the address text
 //   names the own server (an action bar left empty is hidden too).
@@ -17,8 +19,10 @@
 //   the Google hint explains how this product is linked. Google is named as
 //   the screen itself names it (Google Assistant or Google Home).
 //
-// Rules: never throw into Home Assistant, never call the network, never
-// evaluate code, change nothing when an expected element or text is missing
+// Rules: never throw into Home Assistant, never evaluate code, no network use
+// except the one Home Assistant websocket command selfhost/portal_link (through
+// hass.callWS, only when "Manage account" is shown or pressed), change nothing
+// when an expected element or text is missing
 // (fail open), and only run on the Link components listed at the bottom: each
 // hook runs right after that component renders, so there is no page-wide
 // observer and no polling.
@@ -50,6 +54,8 @@
       googleOff: 'Control your home with {google}',
       voiceHelper: 'Google and Home Assistant voice',
       voiceBody: 'Talk to your home your way with Assist, and you can add {google}.',
+      manage: 'Manage account',
+      openLink: 'Open your Link account page (this link works once, for 60 seconds)',
     },
     ko: {
       account: 'Self-hosted Link 계정',
@@ -66,6 +72,8 @@
       googleOff: '{google}{ro} 집 제어',
       voiceHelper: 'Google 및 Home Assistant 음성',
       voiceBody: 'Assist로 원하는 방식으로 집과 대화하고, {google}도 추가할 수 있습니다.',
+      manage: '계정 관리',
+      openLink: 'Link 계정 페이지 열기(이 링크는 60초 동안 한 번만 쓸 수 있음)',
     },
     ja: {
       account: 'Self-hosted Link アカウント',
@@ -82,6 +90,8 @@
       googleOff: '{google} で家を操作',
       voiceHelper: 'Google と Home Assistant の音声',
       voiceBody: 'Assist で好きな方法で家と話せます。{google} も追加できます。',
+      manage: 'アカウント管理',
+      openLink: 'Link アカウントページを開く(このリンクは 60 秒間、一度だけ使えます)',
     },
   };
 
@@ -170,6 +180,118 @@
   }
 
   const ACCOUNT_LINKS = `ha-button[href^="${ACCOUNT_PORTAL}"]`;
+  const PORTAL = 'data-selfhost-portal';
+  const PORTAL_COMMAND = 'selfhost/portal_link';
+  // One availability check per page load (again after 10 minutes when it said no).
+  const portalState = {available: null, checking: null, checkedAt: 0};
+  const portalHass = new WeakMap();
+  const recentlyRefused = () => portalState.available === false && Date.now() - portalState.checkedAt < 600000;
+
+  function portalAvailable(hass) {
+    if (portalState.available === true) return Promise.resolve(true);
+    if (portalState.checking) return portalState.checking;
+    if (recentlyRefused()) return Promise.resolve(false);
+    portalState.checking = Promise.resolve()
+      .then(() => hass.callWS({type: PORTAL_COMMAND, check: true}))
+      .then(result => result?.available === true, () => false)
+      .then(ok => {
+        Object.assign(portalState, {available: ok, checkedAt: Date.now(), checking: null});
+        return ok;
+      });
+    return portalState.checking;
+  }
+
+  // Only a one-time address of the server's account page: https, no query or
+  // fragment, path ending in /portal/enter/ plus the 43-character code.
+  function portalAddress(value) {
+    try {
+      const url = new URL(value);
+      const path = url.pathname, at = path.lastIndexOf('/portal/enter/');
+      // origin + path equals the whole address only without query, fragment or user info.
+      if (url.protocol !== 'https:' || url.href !== url.origin + path || at < 0) return '';
+      return /^[A-Za-z0-9_-]{43}$/.test(path.slice(at + 14)) ? url.href : '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  // When the browser blocked the new tab (Safari, the iOS app): a plain link in
+  // place, valid for 60 seconds.
+  function portalFallback(button, hass, address) {
+    const actions = button.parentElement;
+    if (!actions) return;
+    actions.querySelector(`[${PORTAL}-link]`)?.remove();
+    const link = document.createElement('a');
+    link.setAttribute(`${PORTAL}-link`, '');
+    link.href = address;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = texts(hass).openLink;
+    link.style.cssText = 'align-self:center;padding:0 8px';
+    link.addEventListener('click', () => setTimeout(() => link.remove(), 0));
+    actions.insertBefore(link, button);
+    setTimeout(() => link.remove(), 60000);
+  }
+
+  // Open a blank tab right in the click (so it is not blocked as a popup after
+  // the round trip), then ask the shim for a one-time sign-in address and send
+  // the tab there. Any failure closes the tab and hides the button again (fail
+  // open: the card stays as it was).
+  function openPortal(button) {
+    const hass = portalHass.get(button);
+    if (!hass || button.hasAttribute('disabled')) return;
+    button.setAttribute('disabled', '');
+    let tab = null;
+    try {
+      tab = window.open('', '_blank');
+      if (tab) tab.opener = null;
+    } catch (err) {
+      tab = null;
+    }
+    Promise.resolve()
+      .then(() => hass.callWS({type: PORTAL_COMMAND}))
+      .then(result => {
+        const address = portalAddress(result?.url);
+        if (!address) throw new Error('no address');
+        if (tab && !tab.closed) tab.location.replace(address);
+        else portalFallback(button, hass, address);
+      })
+      .catch(() => {
+        try {
+          tab?.close();
+        } catch (err) {
+          // already gone
+        }
+        Object.assign(portalState, {available: false, checkedAt: Date.now()});
+        hide(button);
+      })
+      .finally(() => button.removeAttribute('disabled'));
+  }
+
+  // "Manage account" for the server's own account page, next to the hidden
+  // Nabu Casa button; shown only after the shim says the page is available.
+  function portalButton(root, hass) {
+    const original = root.querySelector(ACCOUNT_LINKS);
+    const actions = original?.parentElement;
+    if (!actions || typeof hass.callWS !== 'function') return;
+    let button = actions.querySelector(`[${PORTAL}]`);
+    if (!button) {
+      if (recentlyRefused()) return;
+      button = document.createElement('ha-button');
+      button.setAttribute(PORTAL, '');
+      button.setAttribute('appearance', 'filled');
+      button.append(document.createTextNode(''));
+      hide(button);
+      button.addEventListener('click', () => openPortal(button));
+      actions.insertBefore(button, original);
+    }
+    portalHass.set(button, hass);
+    const label = localize(hass, `${K}manage_account`) || texts(hass).manage;
+    const text = button.firstChild;
+    if (text && text.nodeType === Node.TEXT_NODE && text.data !== label) text.data = label;
+    if (portalState.available === true) hide(button, false);
+    else portalAvailable(hass).then(ok => hide(button, !ok), () => hide(button));
+  }
   const NABU_CASA_LINKS = 'ha-button[href*="nabucasa.com"], ha-icon-button[href*="nabucasa.com"]';
 
   function overview(host) {
@@ -180,6 +302,7 @@
     // Manage account and the trial/canceled/expired alert buttons all go to the
     // Nabu Casa account portal; the self-hosted server has none.
     style(root, `${ACCOUNT_LINKS}{display:none!important}`);
+    portalButton(root, hass);
     // The top card thanks you for funding the Open Home Foundation. Its text is
     // hidden only when it is that funding text; the card stays while it shows
     // an alert (for example expired).

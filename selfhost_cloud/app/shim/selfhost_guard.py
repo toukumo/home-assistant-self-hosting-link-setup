@@ -28,12 +28,12 @@ import threading
 import types
 from urllib.parse import urlsplit
 
-SHIM_VERSION = "1.7.0"
+SHIM_VERSION = "1.8.0"
 BUILTIN = "homeassistant.components.cloud"
 SETTINGS_DIR = "selfhost"
 SETTINGS_FILE = "cloud.json"
 STATUS_FILE = "shim-status.json"
-OWN_MODULES = frozenset({"__init__", "selfhost_guard", "selfhost_login", "selfhost_recovery", "selfhost_rules",
+OWN_MODULES = frozenset({"__init__", "selfhost_guard", "selfhost_login", "selfhost_portal", "selfhost_recovery", "selfhost_rules",
                          "selfhost_ui", "selfhost_voice", "selfhost_voice_bridge"})
 # Outcome of the optional local voice setup in this process: off, on or
 # unavailable:<reason>. Cloud runs either way.

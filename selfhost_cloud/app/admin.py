@@ -99,6 +99,15 @@ def is_admin(users, user_id):
     return False
 
 
+def core_command(command: dict):
+    """One Core WebSocket command as the Supervisor (an administrator), through its proxy."""
+    token = os.environ.get("SUPERVISOR_TOKEN")
+    if not token:
+        raise RuntimeError("Supervisor authentication unavailable")
+    with socket.create_connection(("supervisor", 80), timeout=30) as connection:
+        return websocket_command(connection, token, command)
+
+
 class AdminCheck:
     """Answer "is this ingress user an admin?", caching the user list briefly."""
 
@@ -110,11 +119,7 @@ class AdminCheck:
 
     @staticmethod
     def _users() -> list:
-        token = os.environ.get("SUPERVISOR_TOKEN")
-        if not token:
-            raise RuntimeError("Supervisor authentication unavailable")
-        with socket.create_connection(("supervisor", 80), timeout=30) as connection:
-            return websocket_command(connection, token, {"type": "config/auth/list"})
+        return core_command({"type": "config/auth/list"})
 
     def allowed(self, user_ids: list) -> bool:
         # Exactly one header, as Supervisor ingress sends it; a missing header

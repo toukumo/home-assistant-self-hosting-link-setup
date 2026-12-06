@@ -32,7 +32,7 @@ import yaml
 
 from connection import SERVER_FIELDS, Connection, local_voice, parse, validate
 
-OWN_MODULES = ("__init__.py", "selfhost_guard.py", "selfhost_login.py", "selfhost_recovery.py", "selfhost_rules.py",
+OWN_MODULES = ("__init__.py", "selfhost_guard.py", "selfhost_login.py", "selfhost_portal.py", "selfhost_recovery.py", "selfhost_rules.py",
                "selfhost_ui.py", "selfhost_voice.py", "selfhost_voice_bridge.py")
 # status.json fields of the server recovery kit the shim keeps (selfhost_recovery); none is secret.
 RECOVERY_FIELDS = ("state", "last_success", "last_check", "last_error", "kit_created_at", "server_version",

@@ -22,11 +22,24 @@ Connects Home Assistant's built-in Link (called Home Assistant Cloud before Home
 
 ## What the Link screens show
 
-Home Assistant's own Link screens stay as they are, with Self-hosted Link wording: the account card says **Self-hosted Link account** and **Self-hosted, no subscription needed**; Nabu Casa account buttons, the subscription thank-you text, external activation, the custom domain tip and Amazon Alexa (not offered) are hidden. Remote access notifications say Self-hosted Link. If Home Assistant changes these screens, they simply show Home Assistant's original text (the subscription line then says "Unknown"); Link keeps working.
+Home Assistant's own Link screens stay as they are, with Self-hosted Link wording: the account card says **Self-hosted Link account** and **Self-hosted, no subscription needed**; Nabu Casa account buttons, the subscription thank-you text, external activation, the custom domain tip and Amazon Alexa (not offered) are hidden, and **Manage account** opens your Link server's own account page (below). Remote access notifications say Self-hosted Link. If Home Assistant changes these screens, they simply show Home Assistant's original text (the subscription line then says "Unknown"); Link keeps working.
 
 **Google Home:** in the Google Home app tap **Add → Works with Google Home**, choose the service your Link server administrator set up (its name may start with "[test]"), and sign in with your Self-hosted Link account. Then turn on Google Home (called Google Assistant on older Home Assistant) under **Settings → Voice assistants**.
 
 Link 화면에는 Self-hosted Link 문구가 보입니다(계정 카드, 구독 필요 없음). Nabu Casa 계정 버튼·후원 문구·외부 활성화·사용자 도메인 안내·Alexa(제공하지 않음)는 숨겨집니다. **Google Home 연결:** Google Home 앱에서 **추가 → Google Home과 호환**을 누르고 Link 서버 관리자가 만든 서비스(이름 앞에 "[test]"가 붙을 수 있음)를 골라 Self-hosted Link 계정으로 로그인한 뒤, **설정 → 음성 어시스턴트**에서 Google Home(이전 Home Assistant에서는 Google Assistant)을 켭니다.
+
+## Link account page
+
+Your Link server has a small account page of its own (no billing, plans or Alexa: there is nothing to pay). Open it with **Manage account** on the Link account card (**Settings → Home Assistant Link**), or with **Open Link account page** on this app's page; both sign you in for you (Home Assistant administrators only). You can also open `<your Link server address>/portal/` in any browser and sign in with your Link email and password; **Forgot password?** there sends the usual reset link.
+
+- **Overview:** your account email, whether Home Assistant is connected now (or when it was last seen), the remote access address and whether it is connected, whether Google Home is linked, when Home Assistant last fetched the server recovery kit, and **Open Home Assistant**.
+- **Backups:** the Link backups stored on the server, each with **Download**, for when Home Assistant itself is gone. They are encrypted; restoring one needs the backup encryption key from your Home Assistant emergency kit.
+- **Change password:** Home Assistant stays signed in, unless you tick **Also sign out everywhere**.
+- **Sign out everywhere:** ends every sign-in. Home Assistant must then sign in again under **Settings → Home Assistant Link**, and Google Home must be linked again in the Google Home app.
+
+Note for server administrators: where the server's API address uses the same hostname as the household's remote Home Assistant address (for example `https://host/ha-cloud` with Home Assistant at `https://host`), the account page shares a browser origin with Home Assistant. Running the API address on its own hostname keeps the two isolated.
+
+Link 계정 페이지: Link 서버에는 작은 계정 페이지가 있습니다(결제·요금제·Alexa 없음). Link 계정 카드(**설정 → Home Assistant Link**)의 **계정 관리** 또는 이 앱 화면의 **Link 계정 페이지 열기**를 누르면 로그인된 상태로 열립니다(Home Assistant 관리자만). 브라우저에서 `<Link 서버 주소>/portal/`을 열어 Link 이메일·비밀번호로 로그인할 수도 있고, **비밀번호를 잊으셨나요?**로 재설정 링크를 받을 수 있습니다. 개요(연결 상태, 원격 주소, Google Home 연결, 복구 키트를 받은 때), 서버에 보관된 백업 다운로드(암호화돼 있어 복원에는 비상 키트의 백업 암호화 키가 필요), 비밀번호 변경(Home Assistant 로그인은 유지, **모든 곳에서 로그아웃도 하기**를 고르면 다시 로그인 필요), **모든 곳에서 로그아웃**(Home Assistant는 **설정 → Home Assistant Link**에서 다시 로그인, Google Home은 다시 연결)이 있습니다. 서버 관리자 참고: 서버 API 주소가 가정의 원격 Home Assistant 주소와 같은 호스트 이름을 쓰면(예: API `https://host/ha-cloud`, Home Assistant `https://host`) 계정 페이지와 Home Assistant가 같은 브라우저 출처(origin)를 공유합니다. API 주소를 별도 호스트 이름으로 두면 둘이 분리됩니다.
 
 ## Running it without a developer
 

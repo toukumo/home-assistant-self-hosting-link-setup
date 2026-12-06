@@ -6,7 +6,8 @@ swaps the login client for one that talks to the self-hosted server, before
 the built-in setup runs, and (when configured) answers Link voice requests
 with the home's own Wyoming services. It also puts Self-hosted Link wording into
 Link's notices and screens (selfhost_ui) and keeps the server's recovery kit in
-this config (selfhost_recovery). If that swap cannot be made safely, Link stays
+this config (selfhost_recovery), and lets "Manage account" open the server's own
+account page (selfhost_portal). If that swap cannot be made safely, Link stays
 stopped and a notification explains what to do; stored tokens are untouched.
 
 The HAOS app "Self-hosted Link" installs, checks and repairs these files.
@@ -40,7 +41,7 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.7.0"
+SHIM_VERSION = "1.8.0"
 SERVER_CHECK_SECONDS = 3600
 
 
@@ -120,6 +121,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     except Exception as err:  # noqa: BLE001
         _LOGGER.warning("Self-hosted Link recovery kit is off: %s", err)
         warnings.append("recovery_kit_unavailable")
+    try:
+        # "Manage account" on the Link account card opens the server's account page (optional).
+        from . import selfhost_portal  # noqa: PLC0415
+
+        warnings.extend(await selfhost_portal.async_setup(hass, lambda: hass.data[_builtin.DATA_CLOUD]))
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning("Self-hosted Link account page button is off: %s", err)
+        warnings.append("portal_link_unavailable")
     try:
         await _voice_notice(hass, voice)
     except Exception:  # noqa: BLE001
