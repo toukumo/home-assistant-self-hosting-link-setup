@@ -5,5 +5,5 @@ RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/requirements.l
     && python -m pip uninstall --yes pip
 WORKDIR /app
 COPY app/ /app/
-ENV SELFHOST_APP_VERSION=1.13.0
+ENV SELFHOST_APP_VERSION=1.14.0
 CMD ["python", "-B", "/app/main.py"]

@@ -10,6 +10,20 @@ already maps to its own errors:
 - Network errors, 429 and 5xx become EndpointConnectionError, so a server
   outage never logs anyone out or clears stored tokens.
 - Anything else, including an invalid token, becomes an unknown error.
+
+2-step verification (server account page, optional; shim 1.9.0):
+- When it is on, /auth/login answers a right password with
+  {"challenge": "two_step", "session": ...} instead of tokens. authenticate()
+  raises pycognito's MFAChallengeException with {"Session": ...}, exactly what
+  AWS Cognito does; hass_nabucasa turns it into MFARequired and Home Assistant's
+  Link screen asks for a code (Core 2026.10-2026.12 all do this).
+- respond_to_software_token_mfa_challenge() posts the code and that session to
+  /auth/login/verify. A wrong code is CodeMismatchException (Home Assistant shows
+  "invalid code" and the user can try again); an expired or used-up challenge is
+  NotAuthorizedException (sign in again).
+- Every request carries X-Selfhost-Client: shim=<version>; two-step=<0|1>, so
+  the server lets the owner turn 2-step on only while this Home Assistant can
+  answer the code question (two_step_supported()).
 """
 
 from __future__ import annotations
@@ -24,6 +38,11 @@ import urllib.request
 from botocore.exceptions import ClientError
 import jwt
 
+try:  # The exception hass_nabucasa expects for an MFA challenge (pycognito ships with Core).
+    from pycognito.exceptions import MFAChallengeException
+except Exception:  # noqa: BLE001 - without it 2-step sign-in is reported as unsupported
+    MFAChallengeException = None
+
 # Every attribute hass-nabucasa may use on the object the factory returns;
 # selfhost_rules refuses or degrades when the SDK uses anything else.
 from .selfhost_rules import SUPPORTED_CALLS  # noqa: F401
@@ -31,6 +50,35 @@ from .selfhost_rules import SUPPORTED_CALLS  # noqa: F401
 AUDIENCE = "ha-cloud-clone"
 TIMEOUT = 15
 MAX_RESPONSE = 65536
+MAX_CHALLENGE = 256
+CLIENT_HEADER = "X-Selfhost-Client"
+_TWO_STEP: list[bool] = []
+
+
+def two_step_supported() -> bool:
+    """Whether this Core's Link sign-in can ask for a code (checked once, never raises)."""
+    if not _TWO_STEP:
+        try:
+            from hass_nabucasa.auth import cognito as sdk  # noqa: PLC0415
+            from homeassistant.components.cloud import http_api  # noqa: PLC0415
+
+            _TWO_STEP.append(bool(
+                MFAChallengeException is not None
+                and callable(getattr(sdk.CognitoAuth, "async_login_verify_totp", None))
+                and isinstance(getattr(sdk, "MFARequired", None), type)
+                and getattr(sdk, "AWS_EXCEPTIONS", {}).get("CodeMismatchException") is not None
+                and isinstance(getattr(http_api, "MFAExpiredOrNotStarted", None), type)))
+        except Exception:  # noqa: BLE001
+            _TWO_STEP.append(False)
+    return _TWO_STEP[0]
+
+
+def client_header() -> str:
+    try:
+        from .selfhost_guard import SHIM_VERSION  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        SHIM_VERSION = "0"
+    return f"shim={SHIM_VERSION}; two-step={'1' if two_step_supported() else '0'}"
 
 @dataclass(frozen=True)
 class Settings:
@@ -75,7 +123,6 @@ class LocalCognito:
 
     client_id = "selfhost"
     register = staticmethod(_unsupported)
-    respond_to_software_token_mfa_challenge = staticmethod(_unsupported)
 
     def __getattr__(self, name: str):
         return _fallback(name)
@@ -93,13 +140,14 @@ class LocalCognito:
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.id_token: str | None = None
+        self.mfa_tokens: dict | None = None
         self.client = _AccountService()
 
-    def _post(self, path: str, payload: dict) -> dict:
+    def _post(self, path: str, payload: dict, codes: dict | None = None) -> dict:
         request = urllib.request.Request(
             self._settings.url + path,
             data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", CLIENT_HEADER: client_header()},
             method="POST",
         )
         try:
@@ -109,6 +157,8 @@ class LocalCognito:
                 body = response.read(MAX_RESPONSE + 1)
         except urllib.error.HTTPError as err:
             err.close()
+            if codes and err.code in codes:
+                raise error(codes[err.code], f"Server answered {err.code}") from None
             if err.code in (401, 403):
                 raise error("NotAuthorizedException", "Invalid self-hosted credentials") from None
             if err.code == 429 or err.code >= 500:
@@ -153,7 +203,29 @@ class LocalCognito:
         self.id_token, self.access_token, self.refresh_token = id_token, access_token, refresh_token
 
     def authenticate(self, password: str) -> None:
-        self._accept(self._post("/auth/login", {"email": self.username, "password": password}))
+        values = self._post("/auth/login", {"email": self.username, "password": password})
+        if values.get("challenge") == "two_step":
+            session = values.get("session")
+            if (MFAChallengeException is None or not isinstance(session, str) or not session
+                    or len(session) > MAX_CHALLENGE):
+                raise error("UnknownError", "The server asked for a 2-step code this Home Assistant cannot send")
+            # What pycognito raises for Cognito's SOFTWARE_TOKEN_MFA challenge.
+            self.mfa_tokens = {"ChallengeName": "SOFTWARE_TOKEN_MFA", "Session": session}
+            raise MFAChallengeException("Software Token MFA Challenge", self.mfa_tokens)
+        self._accept(values)
+
+    def respond_to_software_token_mfa_challenge(self, code, mfa_tokens: dict | None = None) -> None:
+        """Second sign-in step: the code Home Assistant asked for (any of the server's code kinds)."""
+        tokens = mfa_tokens or self.mfa_tokens
+        session = tokens.get("Session") if isinstance(tokens, dict) else None
+        if not isinstance(session, str) or not session or len(session) > MAX_CHALLENGE:
+            raise error("NotAuthorizedException", "The 2-step sign-in expired; sign in again")
+        text = str(code).strip() if code is not None else ""
+        if not text or len(text) > 64:
+            raise error("CodeMismatchException", "Invalid code")
+        self._accept(self._post("/auth/login/verify", {"email": self.username, "session": session, "code": text},
+                                codes={400: "CodeMismatchException"}))
+        self.mfa_tokens = None
 
     def renew_access_token(self) -> None:
         if not self.refresh_token:

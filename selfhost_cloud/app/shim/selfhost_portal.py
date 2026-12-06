@@ -13,6 +13,7 @@ selfhost/portal_link (Home Assistant administrators only):
 - otherwise: POST /instance/portal_link with Link's id token (the same login
   selfhost_recovery uses) returns a one-time URL, valid for 60 seconds, that
   signs the browser in to the account page. Nothing is stored or logged.
+Both requests carry the X-Selfhost-Client capability header (selfhost_login).
 
 Fail soft: every problem is a websocket error code; Link itself is never touched.
 """
@@ -44,8 +45,12 @@ class PortalError(Exception):
 
 
 def _call(settings, token: str, method: str) -> dict:
+    from .selfhost_login import CLIENT_HEADER, client_header  # noqa: PLC0415
+
+    # The capability header lets the server's 2-step settings know this Home Assistant can ask for a code.
     request = urllib.request.Request(settings.url + ENDPOINT, method=method, data=b"" if method == "POST" else None,
-                                     headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+                                     headers={"Authorization": "Bearer " + token, "Accept": "application/json",
+                                              CLIENT_HEADER: client_header()})
     try:
         with urllib.request.urlopen(request, context=settings.tls, timeout=TIMEOUT) as response:
             data = response.read(MAX_ANSWER + 1)
