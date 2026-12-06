@@ -12,7 +12,7 @@ import secrets
 import threading
 import time
 
-from admin import AdminCheck
+from admin import AdminCheck, core_command
 from connection import probe_voice
 from manager import Manager, Refused
 from supervisor import Supervisor
@@ -44,7 +44,7 @@ input{display:block;margin-block:8px;font:inherit;max-width:100%;width:22rem}lab
 <input id="file" type="file" accept=".json,application/json"><button class="main" id="do-install" data-t="install"></button></section>
 <section id="migrate" hidden><h2 data-t="migrateTitle"></h2><p data-t="migrateHelp"></p>
 <button class="main" id="do-migrate" data-t="migrate"></button></section>
-<section id="manage" hidden><dl id="facts"></dl><button class="main" id="do-repair" data-t="repair"></button>
+<section id="manage" hidden><dl id="facts"></dl><p id="portal-help"></p><button id="do-portal"></button><br><button class="main" id="do-repair" data-t="repair"></button>
 <button id="do-remove" data-t="remove"></button><button id="do-undo" data-t="undo" hidden></button></section>
 <section id="official" hidden><h2 id="of-title"></h2><p id="of-help"></p><button id="do-official"></button></section>
 <section id="rollback" hidden><h2 id="rb-title"></h2><p id="rb-help"></p><button class="main" id="do-rollback"></button></section>
@@ -80,25 +80,25 @@ voiceTitle:'音声サービス(任意)',voiceHelp:'Link 音声で自宅の Wyomi
 voiceOn:'音声: オン',voiceOff:'音声: オフ',voiceUnavailable:'音声: 停止中 —',voiceBadSettings:'保存されたアドレスが正しくありません。入力し直してください。',voiceNeedsUpdate:'Home Assistant が変わりました。このアプリを更新してください。',noChange:'変更はありません。',
 probe:{ok:'正常に応答しています。',wrong_service:'応答はありますが、想定した Wyoming サービスではありません。',unreachable:'このアドレスから応答がありません。',cannot_check_loopback:'127.0.0.1 は Home Assistant 自身のアドレスのため、このアプリからは確認できません。保存してから音声コマンドで確認してください。'},
 reasons:{admin_required:'この操作は Home Assistant の管理者のみ実行できます。',bad_voice:'tcp:// の後にプライベート IP とポートを書き、STT と TTS の両方を入力してください。',bad_voice_uri:'tcp:// の後にプライベート IP とポートを書いてください。',bad_request:'リクエストを理解できませんでした。この画面を再読み込みしてください。',failed:'問題が発生しました。この画面を再読み込みして現在の状態を確認してから、もう一度お試しください。',ingress_only:'画面が古くなっています。再読み込みしてください。',restart_failed:'Home Assistant を再起動できなかったため保存していません。',busy_backup:'Home Assistant が別の処理(バックアップなど)中です。数分後にもう一度お試しください。',not_installed:'先に接続してください。',voice_pending:'この Home Assistant は Link 経由のローカル音声を使っています。移行は今後のバージョンで対応します。',unknown_layout:'入っている Link コピーを認識できないため何も変更していません。',use_undo:'「移行を元に戻す」を使ってください。',nothing_to_undo:'元に戻すものがありません。',no_previous_copy:'以前のコピーはありません。',already_installed:'すでに接続済みです。',previous_setup_app:'以前のセットアップアプリで入れた Link があります。このアプリへの移行はまだできません。',custom_cloud_exists:'別のカスタム Link 統合が入っています。',cloud_login_exists:'既存の Link ログインがあるため、そのままにします。',cloud_configured:'configuration.yaml に cloud: 設定があります。',configuration_unreadable:'configuration.yaml を安全に読めません。最上位のキーの重複、<< マージキー、2 つ目の --- ドキュメントがないか確認して直してから、もう一度お試しください。',check_failed:'設定が拒否されたため何も変更していません。',logged_in:'先に Link からログアウトしてください。',configuration_changed:'設定後に configuration.yaml が変更されています。',not_connection_file:'接続ファイルではありません。',bad_server_address:'ファイルのサーバーアドレスが正しくありません。',fragment_mismatch:'ファイルが編集されています。新しいファイルを受け取ってください。',bad_keys:'ファイルの鍵が正しくありません。',busy:'別の処理が実行中です。',restart_needed:'変更は適用されましたが、Home Assistant の設定チェックが失敗したか再起動できませんでした。設定 → システム → 修理 を確認してから Home Assistant を再起動して完了してください。'}}};const L=ALL[lang]||ALL.en;
-const MORE={en:{signedIn:'Link is connected and signed in.',signIn:'Link is ready. Sign in under Settings → Home Assistant Link (called Home Assistant Cloud before 2026.12).',offline:'Signed in, but Home Assistant cannot reach your Link server right now. It retries by itself.',
+const MORE={en:{portal:'Open Link account page',portalHelp:'Backups, password and sign-out for your Link account, on your own server.',portalLink:'Open the Link account page (this link works once, for 60 seconds)',signedIn:'Link is connected and signed in.',signIn:'Link is ready. Sign in under Settings → Home Assistant Link (called Home Assistant Cloud before 2026.12).',offline:'Signed in, but Home Assistant cannot reach your Link server right now. It retries by itself.',
  starting:'Waiting for Home Assistant to start Link…',remote:'Remote access',on:'On',off:'Off',app:'App',details:'Details',coreUpdate:'Home Assistant update',upd:{no_update:'None offered',compatible:'{v}: checked, safe for Link',held:'{v}: would stop Link, do not install',unchecked:'{v}: not checked yet, do not install for now',other:'{v}: do not install for now',stopped:'The update check is not running; do not install Home Assistant updates for now'},
  states:{running:'Running',failed_closed:'Stopped to keep your login safe',builtin_setup_failed:'Home Assistant’s own Link did not start'},
  events:{ok:'All good',waiting_for_shim:'Waiting for Home Assistant to restart',shim_not_loaded:'Home Assistant did not load Link; Link is off until a newer app supports this version',rollback_started:'Going back to the earlier Home Assistant version…',rollback_running:'Going back to the earlier Home Assistant version…',rollback_failed:'Going back did not work; nothing changed. You can try again.',restarted:'Restarted Home Assistant to apply a fix',restart_deferred_busy:'Waiting for a backup or update to finish before restarting',repair_limit:'A restart did not fix it; press Repair to try once more',check_failed:'Home Assistant rejected its configuration; nothing was changed',needs_update:'Link paused: this Home Assistant version is not supported yet',needs_config:'configuration.yaml does not match the server',cloud_disconnected:'Cannot reach the Link server',server_update_needed:'The server needs an update; ask your server administrator',core_not_running:'Home Assistant is not running',unknown_shim_state:'Unknown state',restart_needed:'The change was made, but Home Assistant still needs a restart'},
- reasons:{cloud_login_exists:'This Home Assistant already has a Link login (for example from a Nabu Casa trial). It is kept as is; sign out under Settings → Home Assistant Link (called Home Assistant Cloud before 2026.12), then connect again.',cloud_configured:'configuration.yaml already has a cloud: section. Remove that section yourself only if you know it is unused, or ask your server administrator.',unknown_layout:'An older Link copy is installed that this app does not recognise. Nothing was changed; ask your server administrator.',custom_cloud_exists:'Another custom Link integration is installed. Nothing was changed; ask your server administrator.',configuration_changed:'configuration.yaml changed after setup, so the app will not undo it automatically. Keep the connection, or ask your server administrator.',no_rollback:'There is no earlier version to go back to.'},
+ reasons:{portal_unavailable:'The Link account page cannot be opened right now. Check that Link is signed in, then try again.',cloud_login_exists:'This Home Assistant already has a Link login (for example from a Nabu Casa trial). It is kept as is; sign out under Settings → Home Assistant Link (called Home Assistant Cloud before 2026.12), then connect again.',cloud_configured:'configuration.yaml already has a cloud: section. Remove that section yourself only if you know it is unused, or ask your server administrator.',unknown_layout:'An older Link copy is installed that this app does not recognise. Nothing was changed; ask your server administrator.',custom_cloud_exists:'Another custom Link integration is installed. Nothing was changed; ask your server administrator.',configuration_changed:'configuration.yaml changed after setup, so the app will not undo it automatically. Keep the connection, or ask your server administrator.',no_rollback:'There is no earlier version to go back to.'},
  kit:{label:'Server recovery kit',ok:'up to date ({d})',saved:'last saved {d}; the last try failed ({e})',none:'not yet; Home Assistant fetches it after Link sign-in, then once a day',noneErr:'not yet; last error: {e}',paused:'not fetched while the official Link is in use',last:'last saved {d}'},
  rollbackTitle:'Get Link back now',rollbackHelp:'Link stopped after a Home Assistant update and worked on an earlier version. You can go back to that version now, or wait for a newer app that supports this one. Home Assistant makes a backup first; changes made since the update may be undone.',rollback:'Go back to {v}',confirmRollback:'Go back to Home Assistant {v}? A backup is made first, then Home Assistant restarts. Changes since the update may be undone.'},
-ko:{signedIn:'Link가 연결돼 있고 로그인돼 있습니다.',signIn:'Link 준비 완료. 설정 → Home Assistant Link(2026.12 이전 이름 Home Assistant Cloud)에서 로그인하세요.',offline:'로그인은 돼 있지만 지금 Link 서버에 연결되지 않습니다. 스스로 다시 연결을 시도합니다.',
+ko:{portal:'Link 계정 페이지 열기',portalHelp:'백업, 비밀번호, 로그아웃 등 Link 계정 관리를 직접 운영하는 서버에서 합니다.',portalLink:'Link 계정 페이지 열기(이 링크는 60초 동안 한 번만 쓸 수 있음)',signedIn:'Link가 연결돼 있고 로그인돼 있습니다.',signIn:'Link 준비 완료. 설정 → Home Assistant Link(2026.12 이전 이름 Home Assistant Cloud)에서 로그인하세요.',offline:'로그인은 돼 있지만 지금 Link 서버에 연결되지 않습니다. 스스로 다시 연결을 시도합니다.',
  starting:'Home Assistant가 Link를 시작하기를 기다리는 중…',remote:'원격 접속',on:'켜짐',off:'꺼짐',app:'앱',details:'자세히',coreUpdate:'Home Assistant 업데이트',upd:{no_update:'없음',compatible:'{v}: 검사 완료, 설치해도 Link 문제 없음',held:'{v}: Link가 멈추는 버전, 설치하지 마세요',unchecked:'{v}: 아직 검사 못함, 지금은 설치하지 마세요',other:'{v}: 지금은 설치하지 마세요',stopped:'업데이트 검사가 멈춰 있습니다. 지금은 Home Assistant 업데이트를 설치하지 마세요'},
  states:{running:'동작 중',failed_closed:'로그인을 보호하려고 멈춤',builtin_setup_failed:'Home Assistant 기본 Link가 시작되지 않음'},
  events:{ok:'정상',waiting_for_shim:'Home Assistant 재시작을 기다리는 중',shim_not_loaded:'Home Assistant가 Link를 불러오지 않았습니다. 이 버전을 지원하는 새 앱이 나올 때까지 Link가 꺼져 있습니다',rollback_started:'이전 Home Assistant 버전으로 되돌리는 중…',rollback_running:'이전 Home Assistant 버전으로 되돌리는 중…',rollback_failed:'되돌리기가 되지 않아 아무것도 바뀌지 않았습니다. 다시 시도할 수 있습니다.',restarted:'문제를 고치려고 Home Assistant를 재시작함',restart_deferred_busy:'백업·업데이트가 끝나면 재시작합니다',repair_limit:'재시작으로 고쳐지지 않았습니다. 복구를 눌러 한 번 더 시도할 수 있습니다',check_failed:'Home Assistant가 설정을 거부해 아무것도 바꾸지 않음',needs_update:'Link 멈춤: 이 Home Assistant 버전은 아직 지원하지 않습니다',needs_config:'configuration.yaml이 서버와 맞지 않음',cloud_disconnected:'Link 서버에 연결되지 않음',server_update_needed:'서버 업데이트가 필요합니다. 서버 관리자에게 문의하세요',core_not_running:'Home Assistant가 실행 중이 아님',unknown_shim_state:'알 수 없는 상태',restart_needed:'변경은 적용됐지만 Home Assistant 재시작이 필요합니다'},
- reasons:{cloud_login_exists:'이 Home Assistant에 이미 Link 로그인이 있습니다(예: Nabu Casa 체험). 그대로 두었습니다. 설정 → Home Assistant Link(2026.12 이전 이름 Home Assistant Cloud)에서 로그아웃한 뒤 다시 연결하세요.',cloud_configured:'configuration.yaml에 이미 cloud: 설정이 있습니다. 쓰지 않는 것이 확실할 때만 직접 지우거나, 서버 관리자에게 문의하세요.',unknown_layout:'이 앱이 알아보지 못하는 예전 Link 사본이 있습니다. 아무것도 바꾸지 않았습니다. 서버 관리자에게 문의하세요.',custom_cloud_exists:'다른 사용자 정의 Link 통합이 설치돼 있습니다. 아무것도 바꾸지 않았습니다. 서버 관리자에게 문의하세요.',configuration_changed:'설치 뒤 configuration.yaml이 바뀌어 앱이 자동으로 되돌리지 않습니다. 연결을 유지하거나 서버 관리자에게 문의하세요.',no_rollback:'되돌릴 이전 버전이 없습니다.'},
+ reasons:{portal_unavailable:'지금은 Link 계정 페이지를 열 수 없습니다. Link에 로그인돼 있는지 확인한 뒤 다시 시도하세요.',cloud_login_exists:'이 Home Assistant에 이미 Link 로그인이 있습니다(예: Nabu Casa 체험). 그대로 두었습니다. 설정 → Home Assistant Link(2026.12 이전 이름 Home Assistant Cloud)에서 로그아웃한 뒤 다시 연결하세요.',cloud_configured:'configuration.yaml에 이미 cloud: 설정이 있습니다. 쓰지 않는 것이 확실할 때만 직접 지우거나, 서버 관리자에게 문의하세요.',unknown_layout:'이 앱이 알아보지 못하는 예전 Link 사본이 있습니다. 아무것도 바꾸지 않았습니다. 서버 관리자에게 문의하세요.',custom_cloud_exists:'다른 사용자 정의 Link 통합이 설치돼 있습니다. 아무것도 바꾸지 않았습니다. 서버 관리자에게 문의하세요.',configuration_changed:'설치 뒤 configuration.yaml이 바뀌어 앱이 자동으로 되돌리지 않습니다. 연결을 유지하거나 서버 관리자에게 문의하세요.',no_rollback:'되돌릴 이전 버전이 없습니다.'},
  kit:{label:'서버 복구 키트',ok:'최신 ({d})',saved:'마지막 저장 {d}, 마지막 시도는 실패 ({e})',none:'아직 없음. Link 로그인 뒤 Home Assistant가 받아 오고, 그 뒤 하루에 한 번 받습니다',noneErr:'아직 없음. 마지막 오류: {e}',paused:'공식 Link를 쓰는 동안에는 받지 않습니다',last:'마지막 저장 {d}'},
  rollbackTitle:'지금 Link 되살리기',rollbackHelp:'Home Assistant 업데이트 뒤 Link가 멈췄고, 이전 버전에서는 동작했습니다. 지금 그 버전으로 되돌리거나, 이 버전을 지원하는 새 앱을 기다릴 수 있습니다. Home Assistant가 먼저 백업합니다. 업데이트 뒤 바꾼 내용은 되돌려질 수 있습니다.',rollback:'{v}(으)로 되돌리기',confirmRollback:'Home Assistant {v}(으)로 되돌릴까요? 먼저 백업한 뒤 Home Assistant가 재시작됩니다. 업데이트 뒤 바꾼 내용은 되돌려질 수 있습니다.'},
-ja:{signedIn:'Link に接続され、ログインしています。',signIn:'Link の準備ができました。設定 → Home Assistant Link(2026.12 より前は Home Assistant Cloud)でログインしてください。',offline:'ログイン済みですが、今は Link サーバーに接続できません。自動で再接続を試みます。',
+ja:{portal:'Link アカウントページを開く',portalHelp:'バックアップ、パスワード、ログアウトなど Link アカウントの管理を自分のサーバーで行います。',portalLink:'Link アカウントページを開く(このリンクは 60 秒間、一度だけ使えます)',signedIn:'Link に接続され、ログインしています。',signIn:'Link の準備ができました。設定 → Home Assistant Link(2026.12 より前は Home Assistant Cloud)でログインしてください。',offline:'ログイン済みですが、今は Link サーバーに接続できません。自動で再接続を試みます。',
  starting:'Home Assistant が Link を起動するのを待っています…',remote:'リモートアクセス',on:'オン',off:'オフ',app:'アプリ',details:'詳細',coreUpdate:'Home Assistant の更新',upd:{no_update:'なし',compatible:'{v}: 確認済み、Link に問題なし',held:'{v}: Link が止まるバージョン、インストールしないでください',unchecked:'{v}: まだ確認できていません、今はインストールしないでください',other:'{v}: 今はインストールしないでください',stopped:'更新の確認が止まっています。今は Home Assistant の更新をインストールしないでください'},
  states:{running:'動作中',failed_closed:'ログインを守るため停止中',builtin_setup_failed:'Home Assistant 標準の Link が起動しませんでした'},
  events:{ok:'正常',waiting_for_shim:'Home Assistant の再起動を待っています',shim_not_loaded:'Home Assistant が Link を読み込みませんでした。対応する新しいアプリが出るまで Link はオフです',rollback_started:'以前の Home Assistant バージョンに戻しています…',rollback_running:'以前の Home Assistant バージョンに戻しています…',rollback_failed:'戻せなかったため何も変わっていません。もう一度試せます。',restarted:'修正のため Home Assistant を再起動しました',restart_deferred_busy:'バックアップ・更新の完了後に再起動します',repair_limit:'再起動では直りませんでした。「修復」でもう一度試せます',check_failed:'設定が拒否されたため何も変更していません',needs_update:'Link 停止中: この Home Assistant バージョンはまだ未対応です',needs_config:'configuration.yaml がサーバーと一致しません',cloud_disconnected:'Link サーバーに接続できません',server_update_needed:'サーバーの更新が必要です。サーバー管理者に連絡してください',core_not_running:'Home Assistant が動作していません',unknown_shim_state:'不明な状態',restart_needed:'変更は適用されましたが、Home Assistant の再起動が必要です'},
- reasons:{cloud_login_exists:'この Home Assistant には既に Link ログインがあります(Nabu Casa の試用など)。そのままにしています。設定 → Home Assistant Link(2026.12 より前は Home Assistant Cloud)でログアウトしてから接続し直してください。',cloud_configured:'configuration.yaml に既に cloud: 設定があります。使っていないと確実な場合だけご自身で削除するか、サーバー管理者に相談してください。',unknown_layout:'このアプリが認識できない以前の Link コピーがあります。何も変更していません。サーバー管理者に相談してください。',custom_cloud_exists:'別のカスタム Link 統合が入っています。何も変更していません。サーバー管理者に相談してください。',configuration_changed:'設定後に configuration.yaml が変更されたため、アプリは自動で戻しません。接続を維持するか、サーバー管理者に相談してください。',no_rollback:'戻せる以前のバージョンがありません。'},
+ reasons:{portal_unavailable:'今は Link アカウントページを開けません。Link にログインしているか確認してから、もう一度お試しください。',cloud_login_exists:'この Home Assistant には既に Link ログインがあります(Nabu Casa の試用など)。そのままにしています。設定 → Home Assistant Link(2026.12 より前は Home Assistant Cloud)でログアウトしてから接続し直してください。',cloud_configured:'configuration.yaml に既に cloud: 設定があります。使っていないと確実な場合だけご自身で削除するか、サーバー管理者に相談してください。',unknown_layout:'このアプリが認識できない以前の Link コピーがあります。何も変更していません。サーバー管理者に相談してください。',custom_cloud_exists:'別のカスタム Link 統合が入っています。何も変更していません。サーバー管理者に相談してください。',configuration_changed:'設定後に configuration.yaml が変更されたため、アプリは自動で戻しません。接続を維持するか、サーバー管理者に相談してください。',no_rollback:'戻せる以前のバージョンがありません。'},
  kit:{label:'サーバー復旧キット',ok:'最新 ({d})',saved:'最終保存 {d}、最後の試行は失敗 ({e})',none:'まだありません。Link にログインすると Home Assistant が取得し、以後 1 日 1 回取得します',noneErr:'まだありません。最後のエラー: {e}',paused:'公式の Link を使っている間は取得しません',last:'最終保存 {d}'},
  rollbackTitle:'今すぐ Link を戻す',rollbackHelp:'Home Assistant の更新後に Link が止まり、以前のバージョンでは動作していました。今そのバージョンに戻すか、対応する新しいアプリを待つことができます。Home Assistant が先にバックアップします。更新後の変更は元に戻る場合があります。',rollback:'{v} に戻す',confirmRollback:'Home Assistant {v} に戻しますか?先にバックアップしてから Home Assistant が再起動します。更新後の変更は元に戻る場合があります。'}};
 const M=MORE[lang]||MORE.en;Object.assign(L.reasons,M.reasons);
@@ -144,6 +144,7 @@ async function load(){$('#summary').textContent=L.checking;try{const s=await (aw
  const shim=s.shim||{},last=s.last||{},running=shim.state==='running';
  const offline=running&&shim.logged_in===true&&shim.iot_connected===false;
  $('#summary').textContent=!shim.state?M.starting:(!running?(M.states[shim.state]||shim.state):(offline?M.offline:(s.logged_in?M.signedIn:M.signIn)));
+ $('#do-portal').textContent=M.portal;$('#portal-help').textContent=M.portalHelp;$('#do-portal').hidden=$('#portal-help').hidden=!(running&&s.logged_in);
  fact(L.shim,M.states[shim.state]||shim.state||'-');
  if(running&&typeof shim.remote_connected==='boolean')fact(M.remote,shim.remote_connected?M.on:M.off);
  fact(L.lastCheck,last.at?(M.events[last.state]||last.state)+' · '+new Date(last.at).toLocaleString():'-');
@@ -161,6 +162,20 @@ for(const b of document.querySelectorAll('.vcheck'))b.onclick=async()=>{const k=
 $('#do-voice').onclick=()=>post('voice',{stt:$('#v-stt').value.trim(),tts:$('#v-tts').value.trim(),tts_ja:$('#v-tts_ja').value.trim()});
 $('#do-install').onclick=async()=>{const f=$('#file').files[0];if(!f||f.size>65536){result.textContent=reason('not_connection_file');return}
  try{await post('install',JSON.parse(await f.text()))}catch(_){result.textContent=reason('not_connection_file')}};
+// Only a one-time account page address: https, no query or fragment, path ending in /portal/enter/<43 characters>.
+function portalAddress(v){try{const u=new URL(v),p=u.pathname,i=p.lastIndexOf('/portal/enter/');
+ return u.protocol==='https:'&&u.href===u.origin+p&&i>=0&&/^[A-Za-z0-9_-]{43}$/.test(p.slice(i+14))?u.href:''}catch(_){return ''}}
+// The browser blocked the new tab (Safari, the iOS app): a plain link instead, valid for 60 seconds.
+function portalLink(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=M.portalLink;
+ a.onclick=()=>setTimeout(()=>{result.textContent=''},0);result.textContent='';result.append(a);setTimeout(()=>{if(a.isConnected)result.textContent=''},60000)}
+$('#do-portal').onclick=async()=>{const b=$('#do-portal');b.disabled=true;result.textContent='';
+ // Open a blank tab in the click itself (not blocked as a popup after the round trip), then send it to
+ // the one-time sign-in address of the server's account page (the shim's selfhost/portal_link).
+ let w=null;try{w=window.open('','_blank');if(w)w.opener=null}catch(_){w=null}
+ const fail=r=>{try{if(w)w.close()}catch(_){}result.textContent=reason(r)};
+ try{const r=await fetch('./portal',{method:'POST',headers:{'Content-Type':'application/json','X-Setup-Token':token},body:'{}'});const d=await r.json();
+  const u=r.ok?portalAddress(d.url):'';if(!u)fail(d.reason||'portal_unavailable');else if(w&&!w.closed)w.location.replace(u);else portalLink(u)}
+ catch(_){fail('portal_unavailable')}finally{b.disabled=false}};
 $('#do-repair').onclick=()=>post('repair',{});
 $('#do-remove').onclick=()=>{if(confirm(L.confirmRemove))post('remove',{})};
 $('#do-migrate').onclick=()=>post('migrate',{});
@@ -170,6 +185,24 @@ async function waitBack(){for(let i=0;i<72;i++){await new Promise(r=>setTimeout(
 $('#do-official').onclick=()=>{const back=$('#do-official').dataset.a==='back';if(confirm(back?O.confirmBack:O.confirmUse))post(back?'selfhosted':'official',{}).then(waitBack)};
 load();
 </script></html>"""
+
+
+def portal_link(command=None) -> dict:
+    """A one-time sign-in address of the Link server's account page.
+
+    Asks the shim's admin-only selfhost/portal_link command (shim 1.8.0) as the
+    Supervisor; the caller already passed the ingress admin check. The address
+    is valid for 60 seconds and used once; nothing is stored.
+    """
+    try:
+        answer = (command or core_command)({"type": "selfhost/portal_link"})
+    except Exception:  # noqa: BLE001 - signed out, an older shim or Core restarting
+        raise Refused("portal_unavailable") from None
+    url = answer.get("url") if isinstance(answer, dict) else None
+    if (not isinstance(url, str) or not url.startswith("https://") or "/portal/enter/" not in url
+            or len(url) > 2048):
+        raise Refused("portal_unavailable")
+    return {"url": url}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -201,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if (self.client_address[0] != INGRESS_PEER
                 or self.path not in ("/install", "/repair", "/remove", "/migrate", "/undo", "/voice", "/voice/check",
-                                     "/rollback", "/official", "/selfhosted")
+                                     "/rollback", "/official", "/selfhosted", "/portal")
                 or self.headers.get_all("X-Setup-Token", []) != [self.server.token]):
             return self.reply(403, {"reason": "ingress_only"})
         if not self.server.admin(self.headers.get_all("X-Remote-User-Id", [])):
@@ -233,6 +266,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = manager.use_official()
             elif self.path == "/selfhosted":
                 result = manager.back_to_selfhosted()
+            elif self.path == "/portal":
+                result = portal_link()
             elif self.path in ("/voice", "/voice/check"):
                 try:
                     request = json.loads(body)
