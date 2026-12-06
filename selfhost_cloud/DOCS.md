@@ -40,6 +40,12 @@ The app is built so that nobody has to change code to keep Link working:
 - **The app page says the app is stopped:** press **Start** under **Settings → Apps → Self-hosted Link**. Link itself keeps running while the app is stopped, but do not install Home Assistant Core updates until the app runs again.
 - **Once a year:** make sure your domain name is renewed (turn on auto-renew at the domain registrar).
 
+## Server recovery kit (automatic)
+
+Once Link is signed in, Home Assistant fetches your Link server's recovery kit about once a day and keeps the two newest copies, encrypted, in `/config/.selfhost-cloud/recovery/` (with its key next to them). Nothing needs doing: the kit is part of every Home Assistant backup. If the server is ever lost, it lets the server be rebuilt so this Home Assistant reconnects without pairing or signing in again; the steps for whoever rebuilds the server are in `deployment/recovery/RECOVERY.md` of the project repository. Treat Home Assistant backups as private: with the kit, someone could act as your Link server. The app page shows **Server recovery kit: up to date (date)**, or the last error. While the official Home Assistant Link is in use, no kit is fetched. If no fresh kit arrived for two weeks while Link is signed in, one quiet notification says so.
+
+서버 복구 키트(자동): Link에 로그인하면 Home Assistant가 하루에 한 번쯤 Link 서버의 복구 키트를 받아 `/config/.selfhost-cloud/recovery/`에 암호화해 최신 2개를 보관합니다(키도 같은 폴더). 할 일은 없고, Home Assistant 백업에 함께 들어갑니다. 서버를 잃어도 이 키트로 서버를 다시 만들면 이 Home Assistant는 다시 연결하거나 로그인할 필요가 없습니다. 키트가 있으면 Link 서버 행세를 할 수 있으니 Home Assistant 백업은 비공개로 보관하세요. 앱 화면에 **서버 복구 키트: 최신 (날짜)** 또는 마지막 오류가 보입니다. 공식 Link를 쓰는 동안에는 받지 않습니다.
+
 ## Voice services (optional)
 
 Link speech-to-text and text-to-speech can run on your own Wyoming services.

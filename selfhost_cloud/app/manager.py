@@ -5,7 +5,8 @@ Layout in the HA config directory:
   selfhost/                  cloud.json, jwt-public.pem, ca.pem, shim-status.json
   .selfhost-cloud/           install record, original configuration.yaml,
                              copies of the settings, removed or failed installs;
-                             paused/ while the official Home Assistant Link is used
+                             paused/ while the official Home Assistant Link is used;
+                             recovery/ the server recovery kit the shim keeps (read only here)
 
 Rules: never touch an existing Cloud login, never edit a configuration.yaml
 that changed after install, restart Core at most once per Core version and
@@ -31,8 +32,13 @@ import yaml
 
 from connection import SERVER_FIELDS, Connection, local_voice, parse, validate
 
-OWN_MODULES = ("__init__.py", "selfhost_guard.py", "selfhost_login.py", "selfhost_rules.py", "selfhost_ui.py",
-               "selfhost_voice.py", "selfhost_voice_bridge.py")
+OWN_MODULES = ("__init__.py", "selfhost_guard.py", "selfhost_login.py", "selfhost_recovery.py", "selfhost_rules.py",
+               "selfhost_ui.py", "selfhost_voice.py", "selfhost_voice_bridge.py")
+# status.json fields of the server recovery kit the shim keeps (selfhost_recovery); none is secret.
+RECOVERY_FIELDS = ("state", "last_success", "last_check", "last_error", "kit_created_at", "server_version",
+                   "first_check")
+# A kit older than this while Link is signed in gets one quiet notice.
+RECOVERY_STALE_DAYS = 14
 # Shim files that are not Python modules (the Link screen adapter); put back like the modules.
 OWN_ASSETS = ("selfhost-link-ui.js",)
 SETTINGS = ("cloud.json", "jwt-public.pem", "ca.pem")
@@ -202,6 +208,17 @@ MESSAGES = {
         "Self-hosted Link は公式の Home Assistant Link と Self-hosted Link の切り替えを完了できませんでした。"
         "約 1 時間ごとに自動で再試行します。その間に configuration.yaml を編集した場合は、最上位のキーの重複、"
         "<< マージキー、2 つ目の --- ドキュメントがないか確認してください。"),
+    "recovery_kit_stale": (
+        "Home Assistant has not received a fresh recovery kit from your Link server for two weeks. Link "
+        "keeps working and nothing needs changing in Home Assistant. The kit lets the server be rebuilt "
+        "without signing in again; if this message stays, tell your server administrator (the server may "
+        "need an update).",
+        "Home Assistant가 2주째 Link 서버에서 새 복구 키트를 받지 못했습니다. Link는 그대로 동작하고 "
+        "Home Assistant에서 바꿀 것은 없습니다. 복구 키트가 있으면 다시 로그인하지 않고 서버를 다시 만들 수 "
+        "있습니다. 이 알림이 계속되면 서버 관리자에게 알려 주세요(서버 업데이트가 필요할 수 있습니다).",
+        "Home Assistant は 2 週間、Link サーバーから新しい復旧キットを受け取っていません。Link は動作しており、"
+        "Home Assistant 側で変更することはありません。復旧キットがあれば再ログインせずにサーバーを作り直せます。"
+        "この通知が続く場合はサーバー管理者に連絡してください(サーバーの更新が必要な場合があります)。"),
     "needs_repair": (
         "Self-hosted Link needs attention. Open the app and press Repair.",
         "Self-hosted Link에 확인이 필요합니다. 앱을 열고 복구를 누르세요.",
@@ -411,6 +428,28 @@ class Manager:
         except (OSError, ValueError, Refused):
             return None
 
+    def recovery_status(self) -> dict | None:
+        """The shim's recovery kit status (.selfhost-cloud/recovery/status.json), non-secret fields only."""
+        try:
+            status = json.loads(read(self.journal / "recovery/status.json", 16384))
+        except (OSError, ValueError, Refused):
+            return None
+        if not isinstance(status, dict):
+            return None
+        return {key: str(status[key])[:80] for key in RECOVERY_FIELDS if status.get(key) not in (None, "")}
+
+    def _recovery_stale(self) -> bool:
+        """No fresh kit for RECOVERY_STALE_DAYS (counted from the first try when none ever came)."""
+        status = self.recovery_status()
+        if not status:
+            return False
+        since = status.get("last_success") or status.get("first_check")
+        try:
+            age = (datetime.now(UTC) - datetime.fromisoformat(since)).total_seconds()
+        except (TypeError, ValueError):
+            return False
+        return age > RECOVERY_STALE_DAYS * 86400
+
     def kind(self) -> str | None:
         try:
             return json.loads(read(self.record, 16384)).get("kind", "fresh")
@@ -445,6 +484,7 @@ class Manager:
                 "shim_version": self.shim_version, "build": self.build,
                 "shim": self.shim_status(), "last": last,
                 "voice": self.voice() if installed else None,
+                "recovery": self.recovery_status() if installed else None,
                 "restarts": state.get("restarts", {}),
                 "rollback": self.rollback_target(state) if installed else None,
                 "core_update": core_update if isinstance(core_update, dict) else None,
@@ -1216,6 +1256,10 @@ class Manager:
         placeholders = status.get("server_placeholders")
         if isinstance(placeholders, list) and placeholders:
             notes.append(("new_feature_unsupported", ",".join(str(n) for n in placeholders)[:200]))
+        if status.get("logged_in") is True and self._recovery_stale():
+            # Least urgent: shown only when nothing else is, once (no reason, so a
+            # changing error code does not send it again).
+            notes.append(("recovery_kit_stale", ""))
         return notes
 
     # ----- last version that worked, and going back to it

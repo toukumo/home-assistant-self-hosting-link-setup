@@ -24,16 +24,17 @@ import ssl
 import stat
 import sys
 import tempfile
+import threading
 import types
 from urllib.parse import urlsplit
 
-SHIM_VERSION = "1.6.0"
+SHIM_VERSION = "1.7.0"
 BUILTIN = "homeassistant.components.cloud"
 SETTINGS_DIR = "selfhost"
 SETTINGS_FILE = "cloud.json"
 STATUS_FILE = "shim-status.json"
-OWN_MODULES = frozenset({"__init__", "selfhost_guard", "selfhost_login", "selfhost_rules", "selfhost_ui",
-                         "selfhost_voice", "selfhost_voice_bridge"})
+OWN_MODULES = frozenset({"__init__", "selfhost_guard", "selfhost_login", "selfhost_recovery", "selfhost_rules",
+                         "selfhost_ui", "selfhost_voice", "selfhost_voice_bridge"})
 # Outcome of the optional local voice setup in this process: off, on or
 # unavailable:<reason>. Cloud runs either way.
 voice_state = "off"
@@ -66,6 +67,8 @@ URL_PATTERN = re.compile(r"https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~-]
 FILE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 MODULE_NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 SDK_FILE_LIMIT = 1024 * 1024
+# One writer of shim-status.json at a time (executor threads: start, monitor, recovery kit).
+_STATUS_LOCK = threading.Lock()
 
 
 class ShimError(Exception):
@@ -600,15 +603,39 @@ def server_missing_actions(config_dir: str, timeout: float = 10.0) -> list[str] 
 def update_status(config_dir: str, **fields) -> None:
     """Merge live connection facts into the status file; never secrets."""
     path = Path(config_dir) / SETTINGS_DIR / STATUS_FILE
-    try:
-        status = json.loads(_read(path, 16384))
-    except (OSError, ValueError, ShimError):
-        return
-    if not isinstance(status, dict):
-        return
-    status.update(fields)
-    status["heartbeat"] = datetime.now(UTC).isoformat(timespec="seconds")
-    _write(path, (json.dumps(status, indent=2) + "\n").encode())
+    with _STATUS_LOCK:
+        try:
+            status = json.loads(_read(path, 16384))
+        except (OSError, ValueError, ShimError):
+            return
+        if not isinstance(status, dict):
+            return
+        status.update(fields)
+        status["heartbeat"] = datetime.now(UTC).isoformat(timespec="seconds")
+        _write(path, (json.dumps(status, indent=2) + "\n").encode())
+
+
+def set_warning(config_dir: str, prefix: str, warning: str | None) -> None:
+    """Replace the status warnings that start with prefix by warning (or none).
+
+    For optional features that report after the start (the recovery kit). Uses
+    the same lock as update_status and write_status, so no write is lost.
+    """
+    path = Path(config_dir) / SETTINGS_DIR / STATUS_FILE
+    with _STATUS_LOCK:
+        try:
+            status = json.loads(_read(path, 16384))
+        except (OSError, ValueError, ShimError):
+            return
+        if not isinstance(status, dict) or not isinstance(status.get("warnings", []), list):
+            return
+        old = status.get("warnings", [])
+        new = [item for item in old if not str(item).startswith(prefix)]
+        if warning:
+            new.append(str(warning)[:120])
+        if new != old:
+            status["warnings"] = new
+            _write(path, (json.dumps(status, indent=2) + "\n").encode())
 
 
 def write_status(config_dir: str, state: str, reason: str = "", restart: list[str] | None = None,
@@ -635,4 +662,5 @@ def write_status(config_dir: str, state: str, reason: str = "", restart: list[st
         "warnings": [str(item)[:120] for item in (warnings or [])][:30],
         "updated": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    _write(Path(config_dir) / SETTINGS_DIR / STATUS_FILE, (json.dumps(status, indent=2) + "\n").encode())
+    with _STATUS_LOCK:
+        _write(Path(config_dir) / SETTINGS_DIR / STATUS_FILE, (json.dumps(status, indent=2) + "\n").encode())
