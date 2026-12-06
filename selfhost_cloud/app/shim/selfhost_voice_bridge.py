@@ -14,16 +14,33 @@ from wyoming.event import async_read_event
 from wyoming.audio import AudioStart, AudioChunk, AudioStop
 from wyoming.asr import Transcribe, Transcript
 from wyoming.error import Error
-from wyoming.tts import Synthesize
+from wyoming.tts import Synthesize, SynthesizeVoice
 
 STT_URI = os.environ.get("CLOUD_STT_URI")
 TTS_URI = os.environ.get("CLOUD_TTS_URI")
 TTS_JA_URI = os.environ.get("CLOUD_TTS_JA_URI", TTS_URI)
 RELAY_PROVIDER = None
 LANGUAGES = {"ko-KR": "ko", "ja-JP": "ja"}
+# A Link language tag as hass_nabucasa sends it (ko-KR, en-US, zh-Hans-CN, ...).
+LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}")
 MAX_AUDIO = 8 * 1024 ** 2
 # Relayed STT audio: base64 plus the JSON envelope stays under 4 MiB.
 RELAY_STT_LIMIT = 3 * 1024 ** 2 - 64 * 1024
+
+
+def wyoming_language(tag):
+    """The Wyoming language for a Link language tag (ko-KR -> ko, en-US -> en), or None.
+
+    Any well-formed tag is accepted. Speech-to-text names the language to the
+    STT service. Text-to-speech sends Korean and Japanese to the services set up
+    for them, as before (Japanese on tts_ja when one is set), and names any other
+    language to the default service, so a multilingual service picks a voice for
+    it and one without it can answer with an error (502). The Azure voice name
+    in the request (AmberNeural, JennyNeural, ...) is never used.
+    """
+    if not isinstance(tag, str) or not LANGUAGE_TAG.fullmatch(tag):
+        return None
+    return LANGUAGES.get(tag) or tag.split("-", 1)[0]
 
 
 def relay_response(result):
@@ -222,9 +239,9 @@ async def tts(request):
         root = ET.fromstring(document, parser=ET.XMLParser(target=VoiceXMLBuilder()))
     except (ET.ParseError, LookupError, ValueError):
         raise web.HTTPBadRequest() from None
-    language = root.attrib.get("{http://www.w3.org/XML/1998/namespace}lang")
-    if language not in LANGUAGES:
-        raise web.HTTPBadRequest(text="Only Korean and Japanese are configured")
+    language = wyoming_language(root.attrib.get("{http://www.w3.org/XML/1998/namespace}lang"))
+    if language is None:
+        raise web.HTTPBadRequest(text="Unsupported language")
     text = "".join(root.itertext())
     if not text.strip() or len(text) > 2000:
         raise web.HTTPBadRequest()
@@ -241,9 +258,10 @@ async def tts(request):
     total = 0
     try:
         async with asyncio.timeout(45):
-            uri = TTS_JA_URI if language == "ja-JP" else TTS_URI
+            uri = TTS_JA_URI if language == "ja" else TTS_URI
+            voice = None if language in LANGUAGES.values() else SynthesizeVoice(language=language)
             async with AsyncClient.from_uri(uri) as client:
-                await client.write_event(Synthesize(text=text).event())
+                await client.write_event(Synthesize(text=text, voice=voice).event())
                 while True:
                     event = await voice_event(client)
                     if event is None or Error.is_type(event.type):
@@ -297,9 +315,9 @@ async def tts(request):
 async def stt(request):
     if RELAY_PROVIDER is None and not STT_URI:
         raise web.HTTPNotImplemented()
-    language = LANGUAGES.get(request.query.get("language"))
+    language = wyoming_language(request.query.get("language"))
     if not language:
-        raise web.HTTPBadRequest(text="Only Korean and Japanese are configured")
+        raise web.HTTPBadRequest(text="Unsupported language")
     content = await voice_body(request, MAX_AUDIO)
     if len(content) > MAX_AUDIO:
         raise web.HTTPRequestEntityTooLarge(max_size=MAX_AUDIO, actual_size=len(content))

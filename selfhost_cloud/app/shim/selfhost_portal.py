@@ -15,6 +15,11 @@ selfhost/portal_link (Home Assistant administrators only):
   signs the browser in to the account page. Nothing is stored or logged.
 Both requests carry the X-Selfhost-Client capability header (selfhost_login).
 
+selfhost/link_info (administrators only, shim 1.10.0, works signed out): the
+address of the account page's "reset your password" view (<base>/portal/#forgot),
+read from selfhost/cloud.json without any request. The signed-out Link screens
+send "Forgot password?" there; with no answer the adapter hides that button.
+
 Fail soft: every problem is a websocket error code; Link itself is never touched.
 """
 
@@ -29,6 +34,8 @@ import urllib.request
 _LOGGER = logging.getLogger(__name__)
 
 COMMAND = "selfhost/portal_link"
+INFO_COMMAND = "selfhost/link_info"
+RESET_PATH = "/portal/#forgot"
 ENDPOINT = "/instance/portal_link"
 TIMEOUT = 15
 MAX_ANSWER = 4096
@@ -79,6 +86,14 @@ def request_link(settings, token: str) -> str:
             "_", "").isalnum() or len(url) > len(prefix) + 64:
         raise PortalError("invalid_answer")
     return url
+
+
+def reset_url(settings) -> str | None:
+    """The account page's password reset view on this server (https only)."""
+    base = getattr(settings, "url", None)
+    if not isinstance(base, str) or not base.startswith("https://") or any(c in base for c in "?#\\ "):
+        return None
+    return base.rstrip("/") + RESET_PATH
 
 
 def available(settings, token: str) -> bool:
@@ -146,10 +161,28 @@ async def async_setup(hass, get_cloud) -> list[str]:
             _LOGGER.debug("Account page link failed: %s", err)
             connection.send_error(msg["id"], "unavailable", "The Link account page is not available right now")
 
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({vol.Required("type"): INFO_COMMAND})
+    @websocket_api.async_response
+    async def info(hass, connection, msg) -> None:
+        try:
+            settings = await hass.async_add_executor_job(selfhost_guard.load_settings, config_dir)
+            url = reset_url(settings)
+        except Exception as err:  # noqa: BLE001 - the button is hidden instead
+            _LOGGER.debug("Link info unavailable: %s", err)
+            url = None
+        connection.send_result(msg["id"], {"reset_url": url} if url else {})
+
+    warnings = []
     try:
         websocket_api.async_register_command(hass, handle)
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("Self-hosted Link account page button is off: %s", err)
         return ["portal_link_unavailable:" + type(err).__name__]
+    try:
+        websocket_api.async_register_command(hass, info)
+    except Exception as err:  # noqa: BLE001 - only "Forgot password?" is hidden
+        _LOGGER.debug("Self-hosted Link info command is off: %s", err)
+        warnings.append("link_info_unavailable:" + type(err).__name__)
     hass.data[DATA_KEY] = True
-    return []
+    return warnings

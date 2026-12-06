@@ -24,6 +24,14 @@ already maps to its own errors:
 - Every request carries X-Selfhost-Client: shim=<version>; two-step=<0|1>, so
   the server lets the owner turn 2-step on only while this Home Assistant can
   answer the code question (two_step_supported()).
+
+Sign-up (shim 1.10.0): accounts are made by the server administrator, so
+register (Core's "Start free trial", register_auto_login) and the confirmation
+mail resend raise ACCOUNTS_CODE. install_account_errors() teaches
+hass_nabucasa and Core's Link views that code once Link has started, so Home
+Assistant shows ACCOUNTS_MESSAGE (HTTP 400) instead of "Unexpected error". It
+is not a login error: nothing is signed out and no auto-login starts. Without
+the hook (a changed Core) the same call is still an unknown error, as before.
 """
 
 from __future__ import annotations
@@ -94,8 +102,43 @@ def error(code: str, message: str) -> ClientError:
     return ClientError({"Error": {"Code": code, "Message": message}}, "SelfHostedLogin")
 
 
+ACCOUNTS_CODE = "SelfhostAccountsByAdministrator"
+ACCOUNTS_MESSAGE = "Accounts are created by your Self-hosted Link server administrator."
+
+
 def _unsupported(*_args, **_kwargs):
     raise error("NotSupported", "Accounts are managed by the server administrator.")
+
+
+def _accounts_by_administrator(*_args, **_kwargs):
+    raise error(ACCOUNTS_CODE, ACCOUNTS_MESSAGE)
+
+
+def install_account_errors() -> list[str]:
+    """Show ACCOUNTS_MESSAGE for sign-up calls; returns warnings, never raises.
+
+    Adds one error class (a hass_nabucasa UnknownError, so every caller that
+    handles unknown errors still does) to the SDK's AWS code table and to
+    Core's Link error table. Both are plain dicts read at call time.
+    """
+    try:
+        from hass_nabucasa.auth import cognito as sdk  # noqa: PLC0415
+        from homeassistant.components.cloud import http_api  # noqa: PLC0415
+
+        codes, views = sdk.AWS_EXCEPTIONS, http_api._CLOUD_ERRORS  # noqa: SLF001
+        if not isinstance(codes, dict) or not isinstance(views, dict) or not isinstance(sdk.UnknownError, type):
+            return ["account_errors_unavailable:changed"]
+        known = codes.get(ACCOUNTS_CODE)
+        if known is None:
+            known = type("AccountsByAdministrator", (sdk.UnknownError,), {"__module__": __name__})
+            codes[ACCOUNTS_CODE] = known
+        if known not in views:
+            from http import HTTPStatus  # noqa: PLC0415
+
+            views[known] = (HTTPStatus.BAD_REQUEST, ACCOUNTS_MESSAGE)
+    except Exception as err:  # noqa: BLE001 - sign-up stays an unknown error
+        return ["account_errors_unavailable:" + type(err).__name__]
+    return []
 
 
 def _fallback(name: str):
@@ -112,7 +155,7 @@ def _fallback(name: str):
 class _AccountService:
     """Stands in for the boto3 Cognito client; account changes are server-side."""
 
-    resend_confirmation_code = staticmethod(_unsupported)
+    resend_confirmation_code = staticmethod(_accounts_by_administrator)
 
     def __getattr__(self, name: str):
         return _fallback(name)
@@ -122,7 +165,7 @@ class LocalCognito:
     """The subset of pycognito.Cognito that hass-nabucasa uses."""
 
     client_id = "selfhost"
-    register = staticmethod(_unsupported)
+    register = staticmethod(_accounts_by_administrator)
 
     def __getattr__(self, name: str):
         return _fallback(name)
