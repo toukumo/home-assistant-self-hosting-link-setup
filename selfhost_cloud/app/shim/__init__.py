@@ -7,8 +7,11 @@ the built-in setup runs, and (when configured) answers Link voice requests
 with the home's own Wyoming services. It also puts Self-hosted Link wording into
 Link's notices and screens (selfhost_ui) and keeps the server's recovery kit in
 this config (selfhost_recovery), and lets "Manage account" open the server's own
-account page (selfhost_portal). If that swap cannot be made safely, Link stays
-stopped and a notification explains what to do; stored tokens are untouched.
+account page (selfhost_portal). Sign-up gets a clear "ask your administrator"
+answer, Link speech-to-text stays on the v1 service the server offers, and
+System health skips its AWS sign-in probe. If that swap cannot be made safely,
+Link stays stopped and a notification explains what to do; stored tokens are
+untouched.
 
 The HAOS app "Self-hosted Link" installs, checks and repairs these files.
 Do not edit them by hand.
@@ -41,7 +44,7 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.9.0"
+SHIM_VERSION = "1.10.0"
 SERVER_CHECK_SECONDS = 3600
 
 
@@ -104,6 +107,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     except Exception as err:  # noqa: BLE001
         _LOGGER.warning("Self-hosted Link could not keep Alexa off: %s", err)
         warnings.append("alexa_hook_unavailable")
+    try:
+        # Sign-up answers "accounts are created by your administrator" (optional).
+        from . import selfhost_login  # noqa: PLC0415
+
+        warnings.extend(selfhost_login.install_account_errors())
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("Self-hosted Link sign-up message is off: %s", err)
+        warnings.append("account_errors_unavailable")
+    for hook, code in ((_keep_stt_v1, "stt_v1_hook_unavailable"),
+                       (_skip_aws_health_check, "health_hook_unavailable")):
+        try:
+            hook(hass)
+        except Exception as err:  # noqa: BLE001 - only that one adjustment is off
+            _LOGGER.debug("Self-hosted Link %s: %s", code, err)
+            warnings.append(code)
     try:
         # Self-hosted Link wording in notices and on the Link screens (optional).
         from . import selfhost_ui  # noqa: PLC0415
@@ -263,6 +281,65 @@ def _fallback_status(config_dir: str, detail: str) -> None:
         os.replace(temporary, os.path.join(folder, "shim-status.json"))
     except OSError as err:
         _LOGGER.warning("Could not record self-hosted Link status: %s", err)
+
+
+def _keep_stt_v1(hass: HomeAssistant) -> None:
+    """Keep Link speech-to-text on the v1 path the self-hosted server answers.
+
+    Core 2026.12 has a Labs preview "stt_v2" (hass_nabucasa SpeechToTextV2,
+    websocket stt_proxy_websocket). The server has no such service, and Core
+    does not fall back to v1 when v2 fails. Core picks v2 only when
+    cloud.stt_v2.resolve_language() names a language, so this Cloud object's
+    stt_v2 answers "no language": the preview switch then changes nothing and
+    every request goes to v1 (the home's own voice services). A Core without
+    stt_v2 is left alone.
+    """
+    stt_v2 = getattr(hass.data[_builtin.DATA_CLOUD], "stt_v2", None)
+    if stt_v2 is None:
+        return
+    if not callable(getattr(stt_v2, "resolve_language", None)):
+        raise TypeError("stt_v2.resolve_language changed")
+
+    def resolve_language(language: str) -> None:
+        return None
+
+    resolve_language.__selfhost__ = True
+    stt_v2.resolve_language = resolve_language
+
+
+def _skip_aws_health_check(hass: HomeAssistant) -> None:
+    """Drop Link's "can reach cloud auth" line from System health.
+
+    Core probes cognito-idp.<region>.amazonaws.com there, which the self-hosted
+    server never uses, so it always shows failed. The other Link lines stay.
+    Core registers the info function after this setup returns, reading the
+    module's own name, so wrapping that name is enough; a changed Core keeps
+    its own line.
+    """
+    import inspect  # noqa: PLC0415
+
+    from homeassistant.components.cloud import system_health  # noqa: PLC0415
+
+    original = system_health.system_health_info
+    if getattr(original, "__selfhost__", False):
+        return
+    if not inspect.iscoroutinefunction(original):
+        raise TypeError("system_health_info changed")
+
+    async def system_health_info(hass: HomeAssistant):
+        data = await original(hass)
+        try:
+            check = data.pop("can_reach_cloud_auth", None)
+            if inspect.iscoroutine(check):
+                check.close()  # never started, so nothing is sent to AWS
+            elif hasattr(check, "cancel"):
+                check.cancel()
+        except Exception:  # noqa: BLE001 - show Core's own lines
+            pass
+        return data
+
+    system_health_info.__selfhost__ = True
+    system_health.system_health_info = system_health_info
 
 
 def _turn_off_alexa(hass: HomeAssistant) -> None:

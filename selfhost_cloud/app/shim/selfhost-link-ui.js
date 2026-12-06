@@ -18,14 +18,26 @@
 // - Setup guide and voice assistants page: no Amazon Alexa (not offered), and
 //   the Google hint explains how this product is linked. Google is named as
 //   the screen itself names it (Google Assistant or Google Home).
+// - Signed out (shim 1.10.0): the start page and sign-in form speak of the
+//   Self-hosted Link account, with no trial, partner note or funding text.
+//   Accounts come from the server administrator, so every "Start free trial"
+//   link goes to sign in (or is hidden next to a sign-in button), the register
+//   page sends you to sign in, and the voice wizard's sign-up step becomes
+//   sign in. The "forgot" button opens the server's own reset page (address
+//   from the shim), or is hidden when the shim has none.
+// - Webhooks, companion app, WebRTC, voice pages, the onboarding dialog, the
+//   settings dashboard row and the "other Home Assistant" dialog: no
+//   nabucasa.com help links, no subscription or Nabu Casa sentences, no Alexa.
 //
 // Rules: never throw into Home Assistant, never evaluate code, no network use
-// except the one Home Assistant websocket command selfhost/portal_link (through
-// hass.callWS, only when "Manage account" is shown or pressed), change nothing
+// except two Home Assistant websocket commands through hass.callWS:
+// selfhost/portal_link (only when "Manage account" is shown or pressed) and
+// selfhost/link_info (once, when a sign-in form is shown), change nothing
 // when an expected element or text is missing
 // (fail open), and only run on the Link components listed at the bottom: each
 // hook runs right after that component renders, so there is no page-wide
-// observer and no polling.
+// observer and no polling. A component a Home Assistant version lacks is
+// simply never adapted.
 (() => {
   const INSTALLED = Symbol.for('selfhost-link-ui.v1');
   if (window[INSTALLED]) return;
@@ -56,6 +68,28 @@
       voiceBody: 'Talk to your home your way with Assist, and you can add {google}.',
       manage: 'Manage account',
       openLink: 'Open your Link account page (this link works once, for 60 seconds)',
+      startTitle: 'Your home, through your own Link server',
+      startLead: 'Self-hosted Link connects this Home Assistant to a Link server that you or your administrator run: ' +
+        'remote access, voice, an off-site backup and {google}.',
+      noAccount: 'No account yet? Your Self-hosted Link server administrator creates it.',
+      signInLead: 'Sign in with your Self-hosted Link account.',
+      googleTitle: '{google} made simple',
+      googleBody: 'Control every device with your Google speakers and displays, linked through your own Link server.',
+      remoteBody: 'Secure remote access to your home through your own Link server.',
+      assistantsBody: 'Control your Home Assistant devices from any {google} device.',
+      features: 'Access your system away from home. Control your home with {google}.',
+      voiceSub: 'Text-to-speech and speech-to-text for Assist through your Link server',
+      sttInfo: 'Assist uses this to understand your voice. Self-hosted Link sends the speech to your home\'s own voice services.',
+      cloudhook: 'When you set up the Home Assistant app, it registers a webhook automatically. With Self-hosted Link ' +
+        'that becomes a cloudhook, a unique secret URL on your own Link server.',
+      cloudhooks: 'The Home Assistant app creates one of these automatically for each device you connect. With ' +
+        'Self-hosted Link they become cloudhooks on your Link server, so your phone can send location and sensor ' +
+        'updates home from anywhere.',
+      otherHome: 'Another Home Assistant is signed in to this Self-hosted Link account. An account can be used by one ' +
+        'Home Assistant at a time. If you sign in here, the other one is disconnected from Link and has to sign in ' +
+        'again on that Home Assistant.',
+      otherBackup: 'The Link backup on your server may be replaced if you continue. You can download it first on your ' +
+        'Link account page.',
     },
     ko: {
       account: 'Self-hosted Link 계정',
@@ -74,6 +108,26 @@
       voiceBody: 'Assist로 원하는 방식으로 집과 대화하고, {google}도 추가할 수 있습니다.',
       manage: '계정 관리',
       openLink: 'Link 계정 페이지 열기(이 링크는 60초 동안 한 번만 쓸 수 있음)',
+      startTitle: '직접 운영하는 Link 서버로 연결되는 집',
+      startLead: 'Self-hosted Link는 이 Home Assistant를 직접 또는 관리자가 운영하는 Link 서버에 연결합니다. ' +
+        '원격 접속, 음성, 외부 백업, {google} 연동을 쓸 수 있습니다.',
+      noAccount: '아직 계정이 없나요? 계정은 Self-hosted Link 서버 관리자가 만듭니다.',
+      signInLead: 'Self-hosted Link 계정으로 로그인하세요.',
+      googleTitle: '간편한 {google} 연동',
+      googleBody: 'Google 스피커와 디스플레이로 모든 기기를 제어합니다. 연결은 직접 운영하는 Link 서버를 거칩니다.',
+      remoteBody: '직접 운영하는 Link 서버를 통해 어디서든 안전하게 집에 접속합니다.',
+      assistantsBody: '{google} 기기로 Home Assistant 기기를 제어합니다.',
+      features: '밖에서도 시스템에 접속하고, {google}{ro} 집을 제어하세요.',
+      voiceSub: 'Link 서버를 통한 Assist 음성 합성과 음성 인식',
+      sttInfo: 'Assist가 음성 명령을 알아듣는 데 씁니다. Self-hosted Link는 음성을 집의 음성 서비스로 보냅니다.',
+      cloudhook: 'Home Assistant 앱을 설정하면 웹훅이 자동으로 등록됩니다. Self-hosted Link에서는 이 웹훅이 ' +
+        '직접 운영하는 Link 서버의 고유한 비밀 URL인 클라우드훅이 됩니다.',
+      cloudhooks: 'Home Assistant 앱은 연결한 기기마다 이런 웹훅을 자동으로 만듭니다. Self-hosted Link에서는 ' +
+        'Link 서버의 클라우드훅이 되어, 휴대전화가 어디서든 위치와 센서 정보를 집으로 보낼 수 있습니다.',
+      otherHome: '다른 Home Assistant가 이 Self-hosted Link 계정으로 로그인해 있습니다. 한 계정은 한 번에 ' +
+        'Home Assistant 하나만 쓸 수 있습니다. 여기서 로그인하면 다른 쪽은 Link 연결이 끊기고, 그 Home Assistant에서 ' +
+        '다시 로그인해야 합니다.',
+      otherBackup: '계속하면 서버에 있는 Link 백업이 바뀔 수 있습니다. 먼저 Link 계정 페이지에서 내려받아 둘 수 있습니다.',
     },
     ja: {
       account: 'Self-hosted Link アカウント',
@@ -92,6 +146,27 @@
       voiceBody: 'Assist で好きな方法で家と話せます。{google} も追加できます。',
       manage: 'アカウント管理',
       openLink: 'Link アカウントページを開く(このリンクは 60 秒間、一度だけ使えます)',
+      startTitle: '自分の Link サーバーでつながる家',
+      startLead: 'Self-hosted Link は、この Home Assistant を自分または管理者が運用する Link サーバーにつなぎます。' +
+        'リモートアクセス、音声、オフサイトバックアップ、{google} が使えます。',
+      noAccount: 'アカウントがまだない場合は、Self-hosted Link サーバーの管理者が作成します。',
+      signInLead: 'Self-hosted Link アカウントでログインしてください。',
+      googleTitle: 'かんたん {google}',
+      googleBody: 'Google のスピーカーやディスプレイですべてのデバイスを操作できます。連携は自分の Link サーバーを経由します。',
+      remoteBody: '自分の Link サーバー経由で、どこからでも安全に家にアクセスできます。',
+      assistantsBody: '{google} 対応デバイスから Home Assistant のデバイスを操作できます。',
+      features: '外出先からシステムにアクセスし、{google} で家を操作できます。',
+      voiceSub: 'Link サーバー経由の Assist 用音声合成と音声認識',
+      sttInfo: 'Assist が音声コマンドを理解するために使います。Self-hosted Link は音声を自宅の音声サービスに送ります。',
+      cloudhook: 'Home Assistant アプリを設定すると、Webhook が自動で登録されます。Self-hosted Link では、' +
+        'これが自分の Link サーバー上の固有の秘密 URL(クラウドフック)になります。',
+      cloudhooks: 'Home Assistant アプリは接続したデバイスごとにこの Webhook を自動で作成します。Self-hosted Link では' +
+        ' Link サーバー上のクラウドフックになり、スマートフォンがどこからでも位置情報やセンサー情報を家に送れます。',
+      otherHome: '別の Home Assistant がこの Self-hosted Link アカウントでログインしています。1 つのアカウントを同時に' +
+        '使えるのは 1 台の Home Assistant だけです。ここでログインすると、もう一方は Link から切断され、その ' +
+        'Home Assistant でもう一度ログインする必要があります。',
+      otherBackup: '続けると、サーバー上の Link バックアップが置き換わることがあります。先に Link アカウントページで' +
+        'ダウンロードできます。',
     },
   };
 
@@ -353,6 +428,7 @@
     for (const icon of root.querySelectorAll('.option-icon.alexa')) hide(icon.closest('.option-card'));
     replaceText(root, localize(hass, `${K}onboarding.voice_helper`), t.voiceHelper);
     replaceText(root, localize(hass, `${K}onboarding.voice_body`), t.voiceBody);
+    replaceText(root, localize(hass, `${C}account.onboarding.ha_cloud_sub`), t.voiceSub);
   }
 
   // Hide a card's action bar (its top border and padding) once every button in
@@ -408,6 +484,217 @@
     }
   }
 
+  // --- Signed out: accounts come from the server administrator (shim 1.10.0) ---
+  const C = 'ui.panel.config.cloud.';
+  const V = 'ui.panel.config.voice_assistants.assistants.cloud.';
+  const LOGIN = '/config/cloud/login';
+  const REGISTER = '/config/cloud/register';
+  const INFO_COMMAND = 'selfhost/link_info';
+  const FORGOT = 'data-selfhost-forgot';
+  const infoState = {checking: null};
+  const intercepted = new WeakSet();
+
+  // Home Assistant's own navigate(): replace the address, then tell the app.
+  function navigate(path) {
+    history.replaceState(history.state, '', path);
+    const event = new Event('location-changed', {bubbles: true, composed: true});
+    event.detail = {replace: true};
+    window.dispatchEvent(event);
+  }
+
+  function fire(host, type, detail) {
+    const event = new Event(type, {bubbles: true, composed: true});
+    event.detail = detail;
+    host.dispatchEvent(event);
+  }
+
+  // Run instead of a button's own click handler (capture runs first; Lit's listener never sees it).
+  function intercept(button, action) {
+    if (!button || intercepted.has(button)) return;
+    intercepted.add(button);
+    button.addEventListener('click', event => {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      action();
+    }, true);
+  }
+
+  // The server's account reset page: asked once per page load (administrators only).
+  function resetAddress(hass) {
+    if (!infoState.checking) {
+      infoState.checking = Promise.resolve()
+        .then(() => hass.callWS({type: INFO_COMMAND}))
+        .then(result => {
+          // https, no user info or query: the whole address is origin + path + #forgot.
+          const url = new URL(result?.reset_url);
+          const plain = url.protocol === 'https:' && url.href === url.origin + url.pathname + '#forgot';
+          return plain && url.pathname.endsWith('/portal/') ? url.href : '';
+        })
+        .catch(() => '');
+    }
+    return infoState.checking;
+  }
+
+  function buttonByText(root, selector, text) {
+    if (!text) return null;
+    return [...root.querySelectorAll(selector)].find(el => el.textContent.trim() === text) || null;
+  }
+
+  function cloudStart(host) {
+    const root = host.shadowRoot;
+    const hass = host.hass;
+    if (!root || !hass) return;
+    const t = texts(hass);
+    style(root, `.footnote a[href*="nabucasa.com"]{display:none!important}`);
+    replaceText(root, localize(hass, `${C}login.hero_title`), t.startTitle);
+    replaceText(root, localize(hass, `${C}login.hero_lead`), t.startLead);
+    replaceText(root, localize(hass, `${C}login.trial_note`), t.noAccount);
+    replaceText(root, localize(hass, `${C}login.feature_voice_control_title`), t.googleTitle);
+    replaceText(root, localize(hass, `${C}login.feature_voice_control_body`), t.googleBody);
+    // Funding the Open Home Foundation through a subscription does not apply here.
+    const support = localize(hass, `${C}login.feature_support_title`);
+    for (const title of root.querySelectorAll('.feature-title')) {
+      if (support && title.textContent.trim() === support) hide(title.closest('.feature'));
+    }
+    hide(buttonByText(root, '.action-buttons ha-button', localize(hass, `${C}register.headline`)));
+    // "This service is run by our partner Nabu Casa": not this one.
+    for (const note of root.querySelectorAll('p.footnote')) {
+      if (note.querySelector('a[href*="nabucasa.com"]')) hide(note);
+    }
+  }
+
+  // Core's sign-in form (Link page, voice wizard).
+  function cloudLogin(host) {
+    const root = host.shadowRoot;
+    const hass = host.hass;
+    if (!root || !hass) return;
+    style(root, '');
+    replaceText(root, localize(hass, `${C}login.sign_in_lead`), texts(hass).signInLead);
+    const panel = host.translationKeyPanel || 'config.cloud';
+    const original = buttonByText(root, `.card-actions ha-button:not([${FORGOT}])`,
+      localize(hass, `ui.panel.${panel}.login.forgot_password`));
+    const actions = original?.parentElement;
+    if (!actions) return;
+    // Core's own "forgot" button starts a mail reset in Home Assistant; open the server's page instead.
+    hide(original);
+    if (typeof hass.callWS !== 'function' || actions.querySelector(`[${FORGOT}]`)) return;
+    resetAddress(hass).then(address => {
+      if (!address || actions.querySelector(`[${FORGOT}]`) || !original.isConnected) return;
+      const link = document.createElement('ha-button');
+      link.setAttribute(FORGOT, '');
+      link.setAttribute('appearance', 'plain');
+      link.setAttribute('href', address);
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+      link.textContent = original.textContent.trim();
+      actions.insertBefore(link, original);
+    });
+  }
+
+  // "Start free trial" links elsewhere (network URL card, backup settings, voice assistants).
+  // One style element per shadow root: a caller's extra CSS goes in the same call.
+  function registerLinks(host, css = '') {
+    const root = host.shadowRoot;
+    const hass = host.hass;
+    if (!root || !hass) return;
+    for (const button of root.querySelectorAll(`ha-button[href="${REGISTER}"]`)) {
+      if (button.parentElement?.querySelector(`ha-button[href="${LOGIN}"]`)) {
+        hide(button);
+        continue;
+      }
+      button.setAttribute('href', LOGIN);
+      setText(button.querySelector('span') || button, localize(hass, `${V}sign_in`));
+    }
+    style(root, `ha-button[href*="nabucasa.com"]{display:none!important}${css}`);
+    replaceText(root, localize(hass, `${V}features.assistants.title`), texts(hass).googleName);
+    replaceText(root, localize(hass, `${V}features.assistants.text`), texts(hass).assistantsBody);
+    replaceText(root, localize(hass, `${V}features.remote_access.text`), texts(hass).remoteBody);
+    for (const icon of root.querySelectorAll('voice-assistant-brand-icon')) {
+      if (icon.voiceAssistantId === 'cloud.alexa') hide(icon);
+    }
+  }
+
+  function registerPage() {
+    if (location.pathname === REGISTER) navigate(LOGIN);
+  }
+
+  // Voice satellite wizard: its sign-up step becomes sign in.
+  function wizardIntro(host) {
+    registerLinks(host, 'img.nabu-casa-logo{display:none!important}');
+    const root = host.shadowRoot;
+    const hass = host.hass;
+    if (!root || !hass) return;
+    const signUp = buttonByText(root, '.footer ha-button', localize(hass, `${C}register.headline`));
+    const label = localize(hass, `${C}login.sign_in`);
+    if (!signUp || !label) return;
+    setText(signUp, label);
+    intercept(signUp, () => fire(host, 'cloud-step', {step: 'SIGNIN'}));
+  }
+
+  function wizardSignUp(host) {
+    if (intercepted.has(host)) return;
+    intercepted.add(host);
+    fire(host, 'cloud-step', {step: 'SIGNIN'});
+  }
+
+  function wizardSignIn(host) {
+    if (host.shadowRoot) style(host.shadowRoot, 'img.nabu-casa-logo{display:none!important}');
+  }
+
+  // --- Link sub-pages: no nabucasa.com help links, no "subscription" ---
+  function helpLinks(host) {
+    const root = host.shadowRoot;
+    if (!root || !host.hass) return null;
+    style(root, `${NABU_CASA_LINKS}{display:none!important}`);
+    hideEmptyActions(root);
+    return root;
+  }
+
+  function webhooks(host) {
+    const root = helpLinks(host);
+    if (root) replaceText(root, localize(host.hass, `${C}account.webhooks.companion_info`), texts(host.hass).cloudhooks);
+  }
+
+  function companion(host) {
+    const root = helpLinks(host);
+    if (root) replaceText(root, localize(host.hass, `${C}account.companion.webhook_info_one`), texts(host.hass).cloudhook);
+  }
+
+  function voicePrefs(host) {
+    const root = helpLinks(host);
+    if (root) replaceText(root, localize(host.hass, `${C}account.stt.description`), texts(host.hass).sttInfo);
+  }
+
+  function alreadyConnected(host) {
+    const root = host.shadowRoot;
+    const hass = host.hass;
+    if (!root || !hass) return;
+    style(root, '');
+    const t = texts(hass);
+    replaceText(root, localize(hass, `${C}dialog_already_connected.description`), t.otherHome);
+    replaceText(root, localize(hass, `${C}dialog_already_connected.info_backups.description`), t.otherBackup);
+    // The server reports no address of the other Home Assistant ("self-hosted").
+    const address = host._params?.details?.remote_ip_address;
+    if (typeof address === 'string' && !/[0-9a-f][.:][0-9a-f]/i.test(address)) {
+      hide(root.querySelector('.instance-detail .obfuscated')?.closest('.instance-detail'));
+    }
+  }
+
+  // Settings dashboard: the Link row's "Google Home and Alexa".
+  function dashboardList(host) {
+    // The list has no hass of its own; its owner (ha-config-navigation) has.
+    const hass = host.hass || host.getRootNode()?.host?.hass;
+    const root = host.shadowRoot;
+    if (!root || !hass) return;
+    const wanted = localize(hass, `${C}description_features`);
+    if (!wanted) return;
+    for (const item of root.querySelectorAll('ha-list-item-button')) {
+      if (item.href === '/config/cloud' && String(item.supportingText || '').trim() === wanted) {
+        item.supportingText = texts(hass).features;
+      }
+    }
+  }
+
   function inScope() {
     return location.pathname.startsWith('/config');
   }
@@ -429,10 +716,11 @@
     }
   }
 
-  function adapt(name, change) {
+  // anywhere: the voice wizard's Link steps also open outside Settings (never during onboarding).
+  function adapt(name, change, anywhere = false) {
     const update = element => {
       try {
-        if (inScope()) change(element);
+        if (anywhere ? !location.pathname.startsWith('/onboarding') : inScope()) change(element);
       } catch (err) {
         // Fail open: Home Assistant's own screen stays as it is.
       }
@@ -459,6 +747,21 @@
     adapt('cloud-backup-pref', backup);
     adapt('ha-config-voice-assistants-assistants', assistantsPage);
     adapt('cloud-google-pref', googlePref);
+    adapt('cloud-start', cloudStart);
+    adapt('cloud-register', registerPage);
+    adapt('cloud-login', cloudLogin, true);
+    adapt('cloud-step-intro', wizardIntro, true);
+    adapt('cloud-step-signup', wizardSignUp, true);
+    adapt('cloud-step-signin', wizardSignIn, true);
+    adapt('cloud-discover', registerLinks);
+    adapt('ha-config-url-form', registerLinks);
+    adapt('ha-config-backup-settings', registerLinks);
+    adapt('cloud-webhooks', webhooks);
+    adapt('cloud-companion-pref', companion);
+    adapt('cloud-ice-servers-pref', helpLinks);
+    adapt('cloud-tts-pref', voicePrefs);
+    adapt('dialog-cloud-already-connected', alreadyConnected);
+    adapt('ha-config-navigation-list', dashboardList);
   } catch (err) {
     // Fail open.
   }

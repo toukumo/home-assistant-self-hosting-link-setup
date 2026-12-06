@@ -57,6 +57,26 @@ NOTICES = {
         "Self-hosted Link はリモートアクセス用の証明書を読み込めませんでした。"
         "自動で作り直し、準備ができたらお知らせします。"
     ),
+    # Imported by auth/cognito.py and iot_base.py before the shim runs, so these
+    # two are replaced by the notification hook (matched by their text).
+    "MESSAGE_AUTH_FAIL": (
+        "Home Assistant was signed out of your Self-hosted Link server because the server no longer "
+        "accepts this sign-in (for example after a password change or Sign out everywhere). "
+        "[Sign in again](/config/cloud) with your Self-hosted Link account.\n\n"
+        "Self-hosted Link 서버가 이 로그인을 더 이상 받지 않아(예: 비밀번호 변경, 모든 곳에서 로그아웃) "
+        "Home Assistant가 로그아웃됐습니다. Self-hosted Link 계정으로 [다시 로그인](/config/cloud)하세요.\n\n"
+        "Self-hosted Link サーバーがこのログインを受け付けなくなったため(パスワード変更や"
+        "すべての場所からのログアウトなど)、Home Assistant はログアウトしました。"
+        "Self-hosted Link アカウントで[もう一度ログイン](/config/cloud)してください。"
+    ),
+    "MESSAGE_EXPIRATION": (
+        "Your Self-hosted Link server reports that this account is not active. "
+        "Ask your Link server administrator, then check the [Link account page](/config/cloud/account).\n\n"
+        "Self-hosted Link 서버가 이 계정이 활성 상태가 아니라고 알려 왔습니다. "
+        "Link 서버 관리자에게 문의한 뒤 [Link 계정 화면](/config/cloud/account)을 확인하세요.\n\n"
+        "Self-hosted Link サーバーから、このアカウントが有効でないと通知がありました。"
+        "Link サーバーの管理者に問い合わせてから、[Link のアカウント画面](/config/cloud/account)を確認してください。"
+    ),
 }
 # remote.py writes this one inline (identifier connect_remote_insecure).
 INSECURE_ID = "connect_remote_insecure"

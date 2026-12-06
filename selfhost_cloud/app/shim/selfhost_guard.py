@@ -28,7 +28,7 @@ import threading
 import types
 from urllib.parse import urlsplit
 
-SHIM_VERSION = "1.9.0"
+SHIM_VERSION = "1.10.0"
 BUILTIN = "homeassistant.components.cloud"
 SETTINGS_DIR = "selfhost"
 SETTINGS_FILE = "cloud.json"
