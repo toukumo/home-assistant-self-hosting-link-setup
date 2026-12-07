@@ -58,6 +58,11 @@ SPARE_DISK_GB = 2.0
 # Whisper and Piper add about 0.5 GB of memory: 2 GB machines or larger (a 2 GB board reports about 1.8).
 MIN_MEMORY_GB = 1.5
 UNSUPPORTED_RECHECK_SECONDS = 86400
+# How often a working Basic voice looks again at the languages in use and Piper's voices
+# (the app page shows a language Piper cannot speak); hourly while one is missing, so the
+# note goes soon after the owner turns the language on in Piper's options.
+LANGUAGE_RECHECK_SECONDS = 86400
+MISSING_VOICE_RECHECK_SECONDS = 3600
 LIVE_OPTION_SECONDS = 20
 INSTALL_SECONDS = 3600
 READY_SECONDS = 1800
@@ -432,7 +437,8 @@ class BasicVoice:
             configured = state.get("configured") or []
             state.update(step="install", failures=0, since=now(),
                          ours=[slug for slug in state.get("ours") or [] if slug not in configured])
-            for key in ("error", "retry_at", "warmed", "stt_warm", "languages", "voices", "no_voice", "configured",
+            for key in ("error", "retry_at", "warmed", "stt_warm", "languages", "languages_at", "voices", "no_voice",
+                        "configured",
                         "installing", "pipeline_done", "arch_ok", "unsupported", "checked", "need_gb",
                         "applied_at"):
                 state.pop(key, None)
@@ -593,9 +599,17 @@ class BasicVoice:
             except Exception:  # noqa: BLE001 - Home Assistant's own language instead
                 result = None
             fallback = None
-            if not result:
-                fallback = (self.manager.supervisor.core_config() or {}).get("language")
+            if not isinstance(result, dict) or not isinstance(result.get("pipelines"), list):
+                result = None
+                config = self.manager.supervisor.core_config() or {}
+                # Still starting, Home Assistant answers its own language before the assistants load.
+                fallback = config.get("language") if config.get("state") == "RUNNING" else None
+                if not base_language(fallback):
+                    # Home Assistant does not answer (it restarts after an app update, for one):
+                    # never keep a guess, it would pick the apps' languages. Asked again later.
+                    raise StepError("core_unavailable")
             state["languages"] = languages_in_use(result, fallback)
+            state["languages_at"] = now()
             self.save(state)
         return state["languages"]
 
@@ -732,6 +746,22 @@ class BasicVoice:
             manager.lock.release()
 
     # ----- after the switch: default assistant and a look at the apps
+    def _recheck_languages(self, state: dict) -> bool:
+        """Look again at the languages in use and Piper's voices; only the app page uses them now."""
+        try:
+            result = self.command({"type": "assist_pipeline/pipeline/list"})
+            if not isinstance(result, dict) or not isinstance(result.get("pipelines"), list):
+                return False
+            info = self.describe(MANAGED_VOICE["tts"])
+        except Exception:  # noqa: BLE001 - Home Assistant or Piper busy; tried again next pass
+            return False
+        rules = self.rules()
+        catalog = rules.catalog_from_info(info)
+        voices = {language: rules.pick_voice(language, catalog) for language in languages_in_use(result)}
+        state.update(languages=list(voices), voices={language: name for language, name in voices.items() if name},
+                     no_voice=[language for language, name in voices.items() if not name], languages_at=now())
+        return True
+
     def _watch(self, state: dict) -> bool:
         changed = False
         for key in ("error", "waiting", "retry_at"):
@@ -749,6 +779,9 @@ class BasicVoice:
                     state["pipeline_done"], changed = (decision, now()), True
             except Exception:  # noqa: BLE001 - tried again next pass
                 pass
+        recheck = MISSING_VOICE_RECHECK_SECONDS if state.get("no_voice") else LANGUAGE_RECHECK_SECONDS
+        if status.get("voice") == "on" and age(state.get("languages_at")) > recheck:
+            changed = self._recheck_languages(state) or changed
         addons = dict(state.get("addons") or {})
         for slug in SLUGS:
             try:
