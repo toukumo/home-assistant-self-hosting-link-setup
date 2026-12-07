@@ -103,7 +103,13 @@ def error(code: str, message: str) -> ClientError:
 
 
 ACCOUNTS_CODE = "SelfhostAccountsByAdministrator"
-ACCOUNTS_MESSAGE = "Accounts are created by your Self-hosted Link server administrator."
+ACCOUNTS_TEMPLATE = "Accounts are created by your {product} server administrator."
+try:  # The product name follows the running Core (Self-hosted Cloud before 2026.12).
+    from .selfhost_ui import fill as _fill
+
+    ACCOUNTS_MESSAGE = _fill(ACCOUNTS_TEMPLATE)
+except Exception:  # noqa: BLE001 - the wording module is optional
+    ACCOUNTS_MESSAGE = ACCOUNTS_TEMPLATE.format(product="Self-hosted Link")
 
 
 def _unsupported(*_args, **_kwargs):
