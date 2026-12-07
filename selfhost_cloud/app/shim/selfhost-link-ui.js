@@ -28,6 +28,10 @@
 // - Webhooks, companion app, WebRTC, voice pages, the onboarding dialog, the
 //   settings dashboard row and the "other Home Assistant" dialog: no
 //   nabucasa.com help links, no subscription or Nabu Casa sentences, no Alexa.
+// - Names (shim 1.12.0): the texts say Cloud / Self-hosted Cloud on a Core
+//   before 2026.12 (as Home Assistant's own screens do) and Link from 2026.12.
+//   The account and reset pages open with a #theme=…&name=… hint so they
+//   match Home Assistant's dark mode and wording.
 //
 // Rules: never throw into Home Assistant, never evaluate code, no network use
 // except two Home Assistant websocket commands through hass.callWS:
@@ -51,121 +55,121 @@
 
   const TEXT = {
     en: {
-      account: 'Self-hosted Link account',
-      logo: 'Self-hosted Link',
+      account: '{product} account',
+      logo: '{product}',
       subscription: 'Self-hosted, no subscription needed',
-      ready: 'Your Self-hosted Link server provides these features. Set them up now, or come back any time.',
-      featuresIntro: 'Reach your home from anywhere, use voice, store a backup and more, through your own Self-hosted Link server.',
-      backupInfo: 'You can store an encrypted Home Assistant backup on your Self-hosted Link server.',
-      address: 'Your instance will be available at your Self-hosted Link address.',
-      noAccess: 'Your Link server stores only the encrypted backup. Keep your encryption key safe.',
+      ready: 'Your {product} server provides these features. Set them up now, or come back any time.',
+      featuresIntro: 'Reach your home from anywhere, use voice, store a backup and more, through your own {product} server.',
+      backupInfo: 'You can store an encrypted Home Assistant backup on your {product} server.',
+      address: 'Your instance will be available at your {product} address.',
+      noAccess: 'Your {short} server stores only the encrypted backup. Keep your encryption key safe.',
       google: 'To start using {google}, open the Google Home app, tap Add, then Works with Google Home, ' +
-        'choose the service your Link server administrator set up (its name may start with "[test]"), and sign in ' +
-        'with your Self-hosted Link account.',
+        'choose the service your {short} server administrator set up (its name may start with "[test]"), and sign in ' +
+        'with your {product} account.',
       googleOn: '{google} linked',
       googleOff: 'Control your home with {google}',
       voiceHelper: 'Google and Home Assistant voice',
       voiceBody: 'Talk to your home your way with Assist, and you can add {google}.',
       manage: 'Manage account',
-      openLink: 'Open your Link account page (this link works once, for 60 seconds)',
-      startTitle: 'Your home, through your own Link server',
-      startLead: 'Self-hosted Link connects this Home Assistant to a Link server that you or your administrator run: ' +
+      openLink: 'Open your {short} account page (this link works once, for 60 seconds)',
+      startTitle: 'Your home, through your own {short} server',
+      startLead: '{product} connects this Home Assistant to a {short} server that you or your administrator run: ' +
         'remote access, voice, an off-site backup and {google}.',
-      noAccount: 'No account yet? Your Self-hosted Link server administrator creates it.',
-      signInLead: 'Sign in with your Self-hosted Link account.',
+      noAccount: 'No account yet? Your {product} server administrator creates it.',
+      signInLead: 'Sign in with your {product} account.',
       googleTitle: '{google} made simple',
-      googleBody: 'Control every device with your Google speakers and displays, linked through your own Link server.',
-      remoteBody: 'Secure remote access to your home through your own Link server.',
+      googleBody: 'Control every device with your Google speakers and displays, linked through your own {short} server.',
+      remoteBody: 'Secure remote access to your home through your own {short} server.',
       assistantsBody: 'Control your Home Assistant devices from any {google} device.',
       features: 'Access your system away from home. Control your home with {google}.',
-      voiceSub: 'Text-to-speech and speech-to-text for Assist through your Link server',
-      sttInfo: 'Assist uses this to understand your voice. Self-hosted Link sends the speech to your home\'s own voice services.',
-      cloudhook: 'When you set up the Home Assistant app, it registers a webhook automatically. With Self-hosted Link ' +
-        'that becomes a cloudhook, a unique secret URL on your own Link server.',
+      voiceSub: 'Text-to-speech and speech-to-text for Assist through your {short} server',
+      sttInfo: 'Assist uses this to understand your voice. {product} sends the speech to your home\'s own voice services.',
+      cloudhook: 'When you set up the Home Assistant app, it registers a webhook automatically. With {product} ' +
+        'that becomes a cloudhook, a unique secret URL on your own {short} server.',
       cloudhooks: 'The Home Assistant app creates one of these automatically for each device you connect. With ' +
-        'Self-hosted Link they become cloudhooks on your Link server, so your phone can send location and sensor ' +
+        '{product} they become cloudhooks on your {short} server, so your phone can send location and sensor ' +
         'updates home from anywhere.',
-      otherHome: 'Another Home Assistant is signed in to this Self-hosted Link account. An account can be used by one ' +
-        'Home Assistant at a time. If you sign in here, the other one is disconnected from Link and has to sign in ' +
+      otherHome: 'Another Home Assistant is signed in to this {product} account. An account can be used by one ' +
+        'Home Assistant at a time. If you sign in here, the other one is disconnected from {short} and has to sign in ' +
         'again on that Home Assistant.',
-      otherBackup: 'The Link backup on your server may be replaced if you continue. You can download it first on your ' +
-        'Link account page.',
+      otherBackup: 'The {short} backup on your server may be replaced if you continue. You can download it first on your ' +
+        '{short} account page.',
     },
     ko: {
-      account: 'Self-hosted Link 계정',
-      logo: 'Self-hosted Link',
+      account: '{product} 계정',
+      logo: '{product}',
       subscription: '셀프 호스팅, 구독 필요 없음',
-      ready: 'Self-hosted Link 서버가 이 기능들을 제공합니다. 지금 설정하거나 언제든 나중에 다시 오세요.',
-      featuresIntro: '직접 운영하는 Self-hosted Link 서버로 어디서든 집에 접속하고, 음성을 쓰고, 백업을 보관할 수 있습니다.',
-      backupInfo: '암호화된 Home Assistant 백업을 Self-hosted Link 서버에 보관할 수 있습니다.',
-      address: 'Self-hosted Link 주소로 접속할 수 있게 됩니다.',
-      noAccess: 'Link 서버에는 암호화된 백업만 저장됩니다. 암호화 키를 안전하게 보관하세요.',
-      google: '{google}{eul} 쓰려면 Google Home 앱에서 추가 → Google Home과 호환을 누르고, Link 서버 관리자가 ' +
-        '만든 서비스(이름 앞에 "[test]"가 붙을 수 있음)를 골라 Self-hosted Link 계정으로 로그인하세요.',
+      ready: '{product} 서버가 이 기능들을 제공합니다. 지금 설정하거나 언제든 나중에 다시 오세요.',
+      featuresIntro: '직접 운영하는 {product} 서버로 어디서든 집에 접속하고, 음성을 쓰고, 백업을 보관할 수 있습니다.',
+      backupInfo: '암호화된 Home Assistant 백업을 {product} 서버에 보관할 수 있습니다.',
+      address: '{product} 주소로 접속할 수 있게 됩니다.',
+      noAccess: '{short} 서버에는 암호화된 백업만 저장됩니다. 암호화 키를 안전하게 보관하세요.',
+      google: '{google}{eul} 쓰려면 Google Home 앱에서 추가 → Google Home과 호환을 누르고, {short} 서버 관리자가 ' +
+        '만든 서비스(이름 앞에 "[test]"가 붙을 수 있음)를 골라 {product} 계정으로 로그인하세요.',
       googleOn: '{google} 연결됨',
       googleOff: '{google}{ro} 집 제어',
       voiceHelper: 'Google 및 Home Assistant 음성',
       voiceBody: 'Assist로 원하는 방식으로 집과 대화하고, {google}도 추가할 수 있습니다.',
       manage: '계정 관리',
-      openLink: 'Link 계정 페이지 열기(이 링크는 60초 동안 한 번만 쓸 수 있음)',
-      startTitle: '직접 운영하는 Link 서버로 연결되는 집',
-      startLead: 'Self-hosted Link는 이 Home Assistant를 직접 또는 관리자가 운영하는 Link 서버에 연결합니다. ' +
+      openLink: '{short} 계정 페이지 열기(이 링크는 60초 동안 한 번만 쓸 수 있음)',
+      startTitle: '직접 운영하는 {short} 서버로 연결되는 집',
+      startLead: '{product}는 이 Home Assistant를 직접 또는 관리자가 운영하는 {short} 서버에 연결합니다. ' +
         '원격 접속, 음성, 외부 백업, {google} 연동을 쓸 수 있습니다.',
-      noAccount: '아직 계정이 없나요? 계정은 Self-hosted Link 서버 관리자가 만듭니다.',
-      signInLead: 'Self-hosted Link 계정으로 로그인하세요.',
+      noAccount: '아직 계정이 없나요? 계정은 {product} 서버 관리자가 만듭니다.',
+      signInLead: '{product} 계정으로 로그인하세요.',
       googleTitle: '간편한 {google} 연동',
-      googleBody: 'Google 스피커와 디스플레이로 모든 기기를 제어합니다. 연결은 직접 운영하는 Link 서버를 거칩니다.',
-      remoteBody: '직접 운영하는 Link 서버를 통해 어디서든 안전하게 집에 접속합니다.',
+      googleBody: 'Google 스피커와 디스플레이로 모든 기기를 제어합니다. 연결은 직접 운영하는 {short} 서버를 거칩니다.',
+      remoteBody: '직접 운영하는 {short} 서버를 통해 어디서든 안전하게 집에 접속합니다.',
       assistantsBody: '{google} 기기로 Home Assistant 기기를 제어합니다.',
       features: '밖에서도 시스템에 접속하고, {google}{ro} 집을 제어하세요.',
-      voiceSub: 'Link 서버를 통한 Assist 음성 합성과 음성 인식',
-      sttInfo: 'Assist가 음성 명령을 알아듣는 데 씁니다. Self-hosted Link는 음성을 집의 음성 서비스로 보냅니다.',
-      cloudhook: 'Home Assistant 앱을 설정하면 웹훅이 자동으로 등록됩니다. Self-hosted Link에서는 이 웹훅이 ' +
-        '직접 운영하는 Link 서버의 고유한 비밀 URL인 클라우드훅이 됩니다.',
-      cloudhooks: 'Home Assistant 앱은 연결한 기기마다 이런 웹훅을 자동으로 만듭니다. Self-hosted Link에서는 ' +
-        'Link 서버의 클라우드훅이 되어, 휴대전화가 어디서든 위치와 센서 정보를 집으로 보낼 수 있습니다.',
-      otherHome: '다른 Home Assistant가 이 Self-hosted Link 계정으로 로그인해 있습니다. 한 계정은 한 번에 ' +
-        'Home Assistant 하나만 쓸 수 있습니다. 여기서 로그인하면 다른 쪽은 Link 연결이 끊기고, 그 Home Assistant에서 ' +
+      voiceSub: '{short} 서버를 통한 Assist 음성 합성과 음성 인식',
+      sttInfo: 'Assist가 음성 명령을 알아듣는 데 씁니다. {product}는 음성을 집의 음성 서비스로 보냅니다.',
+      cloudhook: 'Home Assistant 앱을 설정하면 웹훅이 자동으로 등록됩니다. {product}에서는 이 웹훅이 ' +
+        '직접 운영하는 {short} 서버의 고유한 비밀 URL인 클라우드훅이 됩니다.',
+      cloudhooks: 'Home Assistant 앱은 연결한 기기마다 이런 웹훅을 자동으로 만듭니다. {product}에서는 ' +
+        '{short} 서버의 클라우드훅이 되어, 휴대전화가 어디서든 위치와 센서 정보를 집으로 보낼 수 있습니다.',
+      otherHome: '다른 Home Assistant가 이 {product} 계정으로 로그인해 있습니다. 한 계정은 한 번에 ' +
+        'Home Assistant 하나만 쓸 수 있습니다. 여기서 로그인하면 다른 쪽은 {short} 연결이 끊기고, 그 Home Assistant에서 ' +
         '다시 로그인해야 합니다.',
-      otherBackup: '계속하면 서버에 있는 Link 백업이 바뀔 수 있습니다. 먼저 Link 계정 페이지에서 내려받아 둘 수 있습니다.',
+      otherBackup: '계속하면 서버에 있는 {short} 백업이 바뀔 수 있습니다. 먼저 {short} 계정 페이지에서 내려받아 둘 수 있습니다.',
     },
     ja: {
-      account: 'Self-hosted Link アカウント',
-      logo: 'Self-hosted Link',
+      account: '{product} アカウント',
+      logo: '{product}',
       subscription: 'セルフホスト(サブスクリプション不要)',
-      ready: 'Self-hosted Link サーバーがこれらの機能を提供します。今すぐ設定するか、いつでも後から設定できます。',
-      featuresIntro: '自分の Self-hosted Link サーバーで、どこからでも家にアクセスし、音声を使い、バックアップを保管できます。',
-      backupInfo: '暗号化された Home Assistant のバックアップを Self-hosted Link サーバーに保管できます。',
-      address: 'Self-hosted Link のアドレスで利用できるようになります。',
-      noAccess: 'Link サーバーには暗号化されたバックアップだけが保存されます。暗号化キーは安全に保管してください。',
-      google: '{google} を使うには、Google Home アプリで「追加」→「Google Home と連携」を開き、Link サーバーの' +
-        '管理者が用意したサービス(名前の先頭に「[test]」が付くことがあります)を選んで、Self-hosted Link アカウントでログインしてください。',
+      ready: '{product} サーバーがこれらの機能を提供します。今すぐ設定するか、いつでも後から設定できます。',
+      featuresIntro: '自分の {product} サーバーで、どこからでも家にアクセスし、音声を使い、バックアップを保管できます。',
+      backupInfo: '暗号化された Home Assistant のバックアップを {product} サーバーに保管できます。',
+      address: '{product} のアドレスで利用できるようになります。',
+      noAccess: '{short} サーバーには暗号化されたバックアップだけが保存されます。暗号化キーは安全に保管してください。',
+      google: '{google} を使うには、Google Home アプリで「追加」→「Google Home と連携」を開き、{short} サーバーの' +
+        '管理者が用意したサービス(名前の先頭に「[test]」が付くことがあります)を選んで、{product} アカウントでログインしてください。',
       googleOn: '{google} 連携済み',
       googleOff: '{google} で家を操作',
       voiceHelper: 'Google と Home Assistant の音声',
       voiceBody: 'Assist で好きな方法で家と話せます。{google} も追加できます。',
       manage: 'アカウント管理',
-      openLink: 'Link アカウントページを開く(このリンクは 60 秒間、一度だけ使えます)',
-      startTitle: '自分の Link サーバーでつながる家',
-      startLead: 'Self-hosted Link は、この Home Assistant を自分または管理者が運用する Link サーバーにつなぎます。' +
+      openLink: '{short} アカウントページを開く(このリンクは 60 秒間、一度だけ使えます)',
+      startTitle: '自分の {short} サーバーでつながる家',
+      startLead: '{product} は、この Home Assistant を自分または管理者が運用する {short} サーバーにつなぎます。' +
         'リモートアクセス、音声、オフサイトバックアップ、{google} が使えます。',
-      noAccount: 'アカウントがまだない場合は、Self-hosted Link サーバーの管理者が作成します。',
-      signInLead: 'Self-hosted Link アカウントでログインしてください。',
+      noAccount: 'アカウントがまだない場合は、{product} サーバーの管理者が作成します。',
+      signInLead: '{product} アカウントでログインしてください。',
       googleTitle: 'かんたん {google}',
-      googleBody: 'Google のスピーカーやディスプレイですべてのデバイスを操作できます。連携は自分の Link サーバーを経由します。',
-      remoteBody: '自分の Link サーバー経由で、どこからでも安全に家にアクセスできます。',
+      googleBody: 'Google のスピーカーやディスプレイですべてのデバイスを操作できます。連携は自分の {short} サーバーを経由します。',
+      remoteBody: '自分の {short} サーバー経由で、どこからでも安全に家にアクセスできます。',
       assistantsBody: '{google} 対応デバイスから Home Assistant のデバイスを操作できます。',
       features: '外出先からシステムにアクセスし、{google} で家を操作できます。',
-      voiceSub: 'Link サーバー経由の Assist 用音声合成と音声認識',
-      sttInfo: 'Assist が音声コマンドを理解するために使います。Self-hosted Link は音声を自宅の音声サービスに送ります。',
-      cloudhook: 'Home Assistant アプリを設定すると、Webhook が自動で登録されます。Self-hosted Link では、' +
-        'これが自分の Link サーバー上の固有の秘密 URL(クラウドフック)になります。',
-      cloudhooks: 'Home Assistant アプリは接続したデバイスごとにこの Webhook を自動で作成します。Self-hosted Link では' +
-        ' Link サーバー上のクラウドフックになり、スマートフォンがどこからでも位置情報やセンサー情報を家に送れます。',
-      otherHome: '別の Home Assistant がこの Self-hosted Link アカウントでログインしています。1 つのアカウントを同時に' +
-        '使えるのは 1 台の Home Assistant だけです。ここでログインすると、もう一方は Link から切断され、その ' +
+      voiceSub: '{short} サーバー経由の Assist 用音声合成と音声認識',
+      sttInfo: 'Assist が音声コマンドを理解するために使います。{product} は音声を自宅の音声サービスに送ります。',
+      cloudhook: 'Home Assistant アプリを設定すると、Webhook が自動で登録されます。{product} では、' +
+        'これが自分の {short} サーバー上の固有の秘密 URL(クラウドフック)になります。',
+      cloudhooks: 'Home Assistant アプリは接続したデバイスごとにこの Webhook を自動で作成します。{product} では' +
+        ' {short} サーバー上のクラウドフックになり、スマートフォンがどこからでも位置情報やセンサー情報を家に送れます。',
+      otherHome: '別の Home Assistant がこの {product} アカウントでログインしています。1 つのアカウントを同時に' +
+        '使えるのは 1 台の Home Assistant だけです。ここでログインすると、もう一方は {short} から切断され、その ' +
         'Home Assistant でもう一度ログインする必要があります。',
-      otherBackup: '続けると、サーバー上の Link バックアップが置き換わることがあります。先に Link アカウントページで' +
+      otherBackup: '続けると、サーバー上の {short} バックアップが置き換わることがあります。先に {short} アカウントページで' +
         'ダウンロードできます。',
     },
   };
@@ -177,11 +181,30 @@
     // does ("Google Assistant" before 2026.12, "Google Home" from 2026.12).
     const google = localize(hass, `${K}google.title`) || 'Google Home';
     const result = {googleName: google};
-    const fill = {google, ...koreanParticles(google)};
+    // Home Assistant's own name for the feature: Cloud before 2026.12, Link from it.
+    const short = era(hass) === 'cloud' ? 'Cloud' : 'Link';
+    const fill = {google, ...koreanParticles(google), short, product: `Self-hosted ${short}`};
     for (const [name, value] of Object.entries(table)) {
-      result[name] = value.replace(/\{(google|eul|ro)\}/g, (match, key) => fill[key]);
+      result[name] = value.replace(/\{(google|eul|ro|short|product)\}/g, (match, key) => fill[key]);
     }
     return result;
+  }
+
+  // 'cloud' for a Core before 2026.12 (betas and dev builds too), otherwise (also unknown) 'link'.
+  function era(hass) {
+    const version = coreVersion(hass);
+    return version && Number(version[1]) * 100 + Number(version[2]) < 202612 ? 'cloud' : 'link';
+  }
+
+  function coreVersion(hass) {
+    return /^(\d{4})\.(\d{1,2})(?!\d)/.exec(String(hass?.config?.version || ''));
+  }
+
+  // Theme and name hints for the server's account page, in the fragment (never sent to the server).
+  // An unknown Core version sends no name, so the page keeps its combined wording.
+  function pageHints(hass) {
+    const theme = `theme=${hass?.themes?.darkMode ? 'dark' : 'light'}`;
+    return coreVersion(hass) ? `${theme}&name=${era(hass)}` : theme;
   }
 
   // Korean object (을/를) and direction (으로/로) particles for a name.
@@ -302,7 +325,7 @@
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = texts(hass).openLink;
-    link.style.cssText = 'align-self:center;padding:0 8px';
+    link.style.cssText = 'align-self:center;padding:0 8px;color:var(--primary-color)';
     link.addEventListener('click', () => setTimeout(() => link.remove(), 0));
     actions.insertBefore(link, button);
     setTimeout(() => link.remove(), 60000);
@@ -326,8 +349,9 @@
     Promise.resolve()
       .then(() => hass.callWS({type: PORTAL_COMMAND}))
       .then(result => {
-        const address = portalAddress(result?.url);
-        if (!address) throw new Error('no address');
+        const checked = portalAddress(result?.url);
+        if (!checked) throw new Error('no address');
+        const address = `${checked}#${pageHints(hass)}`;
         if (tab && !tab.closed) tab.location.replace(address);
         else portalFallback(button, hass, address);
       })
@@ -583,7 +607,7 @@
       const link = document.createElement('ha-button');
       link.setAttribute(FORGOT, '');
       link.setAttribute('appearance', 'plain');
-      link.setAttribute('href', address);
+      link.setAttribute('href', `${address}&${pageHints(hass)}`);
       link.setAttribute('target', '_blank');
       link.setAttribute('rel', 'noopener noreferrer');
       link.textContent = original.textContent.trim();

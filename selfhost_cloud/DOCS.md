@@ -19,6 +19,7 @@ Connects Home Assistant's built-in Link (called Home Assistant Cloud before Home
 - If Link is down and only a newer version of this app can fix it, the app installs that version as soon as Home Assistant offers it, instead of waiting the day Home Assistant normally waits before an automatic app update. While Link works, new app versions arrive through the normal automatic update.
 - A change that only touches one feature (for example account sign-up, or your own voice services) turns off just that feature, keeps the rest of Link running, and says so in a notification.
 - If Link stops after a Home Assistant update and worked on an earlier version, the app page shows **Go back to <version>**. It installs that earlier Home Assistant (a backup is made first) and holds back the newer one. It never goes back to 2026.11.2, and it only acts when you press the button.
+- The app page and its notifications use the name Home Assistant uses: Cloud (Self-hosted Cloud, **Settings → Home Assistant Cloud**) before Home Assistant 2026.12, Link from 2026.12 on. The app's own name (**Settings → Apps → Self-hosted Link**) stays. The app page and the Link account page follow Home Assistant's light or dark theme.
 
 ## What the Link screens show
 
@@ -110,6 +111,8 @@ Link가 멈춰 있고 이 앱의 새 버전만 고칠 수 있는 상황이면, H
 기능 하나에만 영향을 주는 변경(예: 계정 가입, 집 음성 서비스)이면 그 기능만 끄고 나머지 Link는 계속 동작하며 알림으로 알려 줍니다.
 
 Home Assistant 업데이트 뒤 Link가 멈췄고 이전 버전에서는 동작했다면, 앱 화면에 **<버전>(으)로 되돌리기**가 나타납니다. 누르면 먼저 백업한 뒤 이전 Home Assistant를 설치하고 새 버전은 보류합니다. 2026.11.2로는 절대 되돌리지 않고, 버튼을 눌렀을 때만 동작합니다.
+
+앱 화면과 알림은 Home Assistant가 쓰는 이름을 따릅니다. 2026.12 이전 Home Assistant에서는 Cloud(Self-hosted Cloud, **설정 → Home Assistant Cloud**), 2026.12부터는 Link라고 씁니다. 앱 이름(**설정 → 앱 → Self-hosted Link**)은 그대로입니다. 앱 화면과 Link 계정 페이지는 Home Assistant의 밝은·어두운 테마를 따릅니다.
 
 ### 개발자 없이 운영하기
 

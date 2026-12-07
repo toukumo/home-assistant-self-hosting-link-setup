@@ -44,8 +44,27 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.11.0"
+SHIM_VERSION = "1.12.0"
 SERVER_CHECK_SECONDS = 3600
+# {short}/{product} follow the running Core (selfhost_ui.names); the app's name stays literal.
+NOT_STARTED = (
+    "{short} was not started, to keep your login safe. "
+    "Open the Self-hosted Link app and press Repair. "
+    "(code: {code})\n\n"
+    "로그인을 보호하려고 {short}를 시작하지 않았습니다. "
+    "Self-hosted Link 앱을 열고 복구를 누르세요.\n\n"
+    "ログインを守るため {short} を起動しませんでした。"
+    "Self-hosted Link アプリを開いて修復を押してください。"
+)
+VOICE_OFF = (
+    "{short} speech for your own voice services is off because Home Assistant changed. "
+    "Remote access and login keep working. Update the Self-hosted Link app. "
+    "(code: {code})\n\n"
+    "Home Assistant가 바뀌어 집 음성 서비스로 가는 {short} 음성을 껐습니다. "
+    "원격 접속과 로그인은 그대로입니다. Self-hosted Link 앱을 업데이트하세요.\n\n"
+    "Home Assistant が変わったため、自宅の音声サービスへの {short} 音声を止めました。"
+    "リモートアクセスとログインはそのままです。Self-hosted Link アプリを更新してください。"
+)
 
 
 def __getattr__(name: str):
@@ -53,11 +72,24 @@ def __getattr__(name: str):
     return getattr(_builtin, name)
 
 
+def _named(text: str, **extra: str) -> str:
+    """text with this Core's names (Cloud before 2026.12, Link from it); never raises."""
+    try:
+        from . import selfhost_ui  # noqa: PLC0415
+
+        return selfhost_ui.fill(text, **extra)
+    except Exception:  # noqa: BLE001 - today's names
+        values = {"short": "Link", "product": "Self-hosted Link", **extra}
+        for key, value in values.items():
+            text = text.replace("{" + key + "}", value)
+        return text
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Swap the login client, then run the built-in setup."""
     config_dir = hass.config.config_dir
     if selfhost_guard is None:
-        _LOGGER.error("Self-hosted Link did not start (import_failed): %s", _IMPORT_ERROR)
+        _LOGGER.error("%s did not start (import_failed): %s", _named("{product}"), _IMPORT_ERROR)
         await hass.async_add_executor_job(_fallback_status, config_dir, _IMPORT_ERROR)
         return False
     try:
@@ -67,21 +99,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     except Exception as err:  # noqa: BLE001 - any doubt keeps Cloud stopped
         reason = getattr(err, "reason", "unexpected_error")
         detail = getattr(err, "detail", "") or ("" if hasattr(err, "reason") else type(err).__name__)
-        _LOGGER.error("Self-hosted Link did not start (%s): %s", reason, err)
+        _LOGGER.error("%s did not start (%s): %s", _named("{product}"), reason, err)
         await _status(hass, "failed_closed", reason, detail=detail)
         if await hass.async_add_executor_job(_app_installed, config_dir):
             # The app reads the status and gives the right advice for this reason.
             return False
         persistent_notification.async_create(
             hass,
-            "Link was not started, to keep your login safe. "
-            "Open the Self-hosted Link app and press Repair. "
-            f"(code: {reason})\n\n"
-            "로그인을 보호하려고 Link를 시작하지 않았습니다. "
-            "Self-hosted Link 앱을 열고 복구를 누르세요.\n\n"
-            "ログインを守るため Link を起動しませんでした。"
-            "Self-hosted Link アプリを開いて修復を押してください。",
-            title="Self-hosted Link",
+            _named(NOT_STARTED, code=str(reason)),
+            title=_named("{product}"),
             notification_id=NOTIFICATION_ID,
         )
         return False
@@ -170,14 +196,8 @@ async def _voice_notice(hass: HomeAssistant, voice: str) -> None:
         return  # the app notifies with the right advice
     persistent_notification.async_create(
         hass,
-        "Link speech for your own voice services is off because Home Assistant changed. "
-        "Remote access and login keep working. Update the Self-hosted Link app. "
-        f"(code: {voice})\n\n"
-        "Home Assistant가 바뀌어 집 음성 서비스로 가는 Link 음성을 껐습니다. "
-        "원격 접속과 로그인은 그대로입니다. Self-hosted Link 앱을 업데이트하세요.\n\n"
-        "Home Assistant が変わったため、自宅の音声サービスへの Link 音声を止めました。"
-        "リモートアクセスとログインはそのままです。Self-hosted Link アプリを更新してください。",
-        title="Self-hosted Link",
+        _named(VOICE_OFF, code=voice),
+        title=_named("{product}"),
         notification_id=VOICE_NOTIFICATION_ID,
     )
 

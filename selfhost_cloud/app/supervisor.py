@@ -53,12 +53,12 @@ class Supervisor:
             raise SupervisorError(f"{method} {path} rejected")
         return result.get("data") or {}
 
-    def core_info(self) -> dict:
+    def core_info(self, timeout: int = 120) -> dict:
         """version, version_latest and update_available of Home Assistant Core."""
-        return self.api("/core/info")
+        return self.api("/core/info", timeout=timeout)
 
-    def core_version(self) -> str:
-        return str(self.core_info().get("version", ""))
+    def core_version(self, timeout: int = 120) -> str:
+        return str(self.core_info(timeout).get("version", ""))
 
     def core_config(self) -> dict | None:
         """Core's /api/config (state, recovery_mode, safe_mode), or None."""
