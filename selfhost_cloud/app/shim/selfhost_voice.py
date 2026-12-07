@@ -4,7 +4,16 @@ The built-in Cloud speech-to-text and text-to-speech send audio to the
 self-hosted server. When this home has local voice services, the server sends
 each request back over the Cloud connection as a "selfhost_voice" message, and
 this handler runs it against the services named in selfhost/cloud.json
-("local_voice"). Only private LAN or loopback addresses are accepted.
+("local_voice"). Only private LAN or loopback addresses are accepted, plus
+exactly two names: the official Whisper and Piper apps that the Self-hosted
+Link app sets up as "Basic voice" (tcp://core-whisper:10300 and
+tcp://core-piper:10200). A name is looked up at each request and every
+address it gives must lie in Supervisor's own network (172.30.32.0/23);
+anything else fails that request (closed), never Cloud.
+
+On the managed Piper the bridge names a Piper voice for each language
+(PIPER_VOICES, or the best match the service lists), because Piper ignores a
+language-only request and would read every language with its default voice.
 
 Voice is optional: if it cannot be set up, Cloud still runs and the status
 says why, so remote access and login are never stopped for voice.
@@ -12,9 +21,12 @@ says why, so remote access and login are never stopped for voice.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import ipaddress
 import re
+import socket
+import time
 from urllib.parse import urlsplit
 
 HANDLER = "selfhost_voice"
@@ -22,6 +34,26 @@ KEYS = (frozenset({"stt", "tts"}), frozenset({"stt", "tts", "tts_ja"}))
 LOCAL_NETWORKS = tuple(ipaddress.ip_network(net) for net in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "::1/128"))
 URI = re.compile(r"tcp://(?:\[[0-9a-fA-F:]+\]|[0-9.]+):[0-9]{1,5}")
+# Basic voice: the official Whisper and Piper apps, by their Supervisor host names.
+MANAGED = {"stt": "tcp://core-whisper:10300", "tts": "tcp://core-piper:10200"}
+MANAGED_URIS = frozenset(MANAGED.values())
+HASSIO_NETWORK = ipaddress.ip_network("172.30.32.0/23")
+# The first use of a Piper voice downloads it (about 60 MB) before it speaks.
+MANAGED_TTS_TIMEOUT = 120
+CATALOG_SECONDS = 600
+# Pinned Piper voices by language (all in the Piper 2.5.5 catalog); any other
+# language takes the best voice the service lists for it.
+PIPER_VOICES = {
+    "ar": "ar_JO-kareem-medium", "ca": "ca_ES-upc_ona-medium", "cs": "cs_CZ-jirka-medium",
+    "da": "da_DK-talesyntese-medium", "de": "de_DE-thorsten-medium", "el": "el_GR-rapunzelina-medium",
+    "en": "en_US-lessac-medium", "es": "es_ES-davefx-medium", "fi": "fi_FI-harri-medium",
+    "fr": "fr_FR-siwis-medium", "hu": "hu_HU-anna-medium", "it": "it_IT-paola-medium",
+    "ja": "ja_JP-hi_fi_captain-medium", "ko": "ko_KR-kss-medium", "nb": "no_NO-talesyntese-medium",
+    "nl": "nl_NL-mls-medium", "no": "no_NO-talesyntese-medium", "pl": "pl_PL-darkman-medium",
+    "pt": "pt_BR-faber-medium", "ro": "ro_RO-mihai-medium", "ru": "ru_RU-irina-medium",
+    "sv": "sv_SE-nst-medium", "tr": "tr_TR-dfki-medium", "uk": "uk_UA-ukrainian_tts-medium",
+    "vi": "vi_VN-vais1000-medium", "zh": "zh_CN-huayan-medium",
+}
 
 
 class VoiceUnavailable(Exception):
@@ -33,7 +65,9 @@ class VoiceUnavailable(Exception):
 
 
 def endpoint(value) -> str:
-    """Accept tcp://<private IP>:<port> only (no names, so no DNS lookups)."""
+    """Accept tcp://<private IP>:<port>, or exactly one of the two Basic voice names."""
+    if isinstance(value, str) and value in MANAGED_URIS:
+        return value
     if not isinstance(value, str) or len(value) > 128 or not URI.fullmatch(value):
         raise ValueError("expected tcp://IP:port")
     uri = urlsplit(value)
@@ -52,6 +86,111 @@ def parse(config) -> dict | None:
     if not isinstance(config, dict) or frozenset(config) not in KEYS:
         raise ValueError("local_voice must name stt, tts and optionally tts_ja")
     return {key: endpoint(value) for key, value in config.items()}
+
+
+def on_hassio_network(address) -> bool:
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:  # includes scoped IPv6 such as fe80::1%eth0
+        return False
+    return ip.version == 4 and ip in HASSIO_NETWORK
+
+
+async def resolve(uri: str) -> str:
+    """tcp://IP:port to connect to; a Basic voice name must resolve into the hassio network only.
+
+    IPv4 only: the hassio network may be dual-stack, and only its IPv4 side is checked and used.
+    """
+    if uri not in MANAGED_URIS:
+        return uri
+    parts = urlsplit(uri)
+    infos = await asyncio.get_running_loop().getaddrinfo(parts.hostname, parts.port, family=socket.AF_INET,
+                                                         type=socket.SOCK_STREAM)
+    addresses = sorted({str(info[4][0]) for info in infos})
+    if not addresses or not all(on_hassio_network(address) for address in addresses):
+        raise OSError("voice service name resolves outside the Supervisor network")
+    return f"tcp://{addresses[0]}:{parts.port}"
+
+
+def base_language(tag) -> str:
+    """ko_KR, ko-KR or ko -> ko."""
+    return re.split(r"[-_]", str(tag), maxsplit=1)[0].lower()
+
+
+def catalog_from_info(data) -> dict:
+    """{voice name: set of base languages} from the data of a Wyoming info event."""
+    voices = {}
+    programs = data.get("tts") if isinstance(data, dict) else None
+    for program in programs if isinstance(programs, list) else []:
+        entries = program.get("voices") if isinstance(program, dict) else None
+        for voice in entries if isinstance(entries, list) else []:
+            if not isinstance(voice, dict) or voice.get("installed") is False:
+                continue
+            name, languages = voice.get("name"), voice.get("languages")
+            if isinstance(name, str) and isinstance(languages, list):
+                voices[name] = {base_language(item) for item in languages if isinstance(item, str)}
+    return voices
+
+
+def pick_voice(language: str, catalog: dict | None) -> str | None:
+    """The Piper voice for a language: the pinned one when the service lists it, else its best match.
+
+    Without a catalog (the service did not describe itself) the pinned voice is used.
+    """
+    pinned = PIPER_VOICES.get(language)
+    if catalog is None:
+        return pinned
+    if pinned in catalog:
+        return pinned
+    matches = sorted(name for name, languages in catalog.items() if language in languages)
+    medium = [name for name in matches if name.endswith("-medium")]
+    return (medium or matches or [None])[0]
+
+
+async def describe_catalog(bridge, uri: str) -> dict:
+    """Ask a Wyoming TTS service for its voices (bounded by the bridge's frame reader)."""
+    from wyoming.info import Describe  # noqa: PLC0415
+
+    async with asyncio.timeout(10):
+        async with bridge.AsyncClient.from_uri(uri) as client:
+            await client.write_event(Describe().event())
+            for _ in range(100):
+                event = await bridge.voice_event(client)
+                if event is None:
+                    break
+                if event.type == "info":
+                    return catalog_from_info(event.data)
+    raise OSError("no describe answer")
+
+
+def voice_chooser(bridge):
+    """The bridge's VOICE_FOR hook: on the managed Piper, name a voice for each language."""
+    cache: dict = {}
+
+    async def choose(uri, language, default):
+        if uri != MANAGED["tts"]:
+            return default  # the owner's own services: exactly as before
+        address = await resolve(uri)
+        entry = cache.get(address)
+        if entry is None or time.monotonic() - entry[0] > CATALOG_SECONDS:
+            try:
+                catalog = await describe_catalog(bridge, address)
+            except Exception:  # noqa: BLE001 - fall back to the pinned voices
+                catalog = None
+            if catalog is not None:
+                if len(cache) > 4:
+                    cache.clear()
+                cache[address] = (time.monotonic(), catalog)
+        else:
+            catalog = entry[1]
+        name = pick_voice(language, catalog)
+        if not name:
+            from aiohttp import web  # noqa: PLC0415
+
+            raise web.HTTPBadRequest(text="Unsupported language")
+        return bridge.SynthesizeVoice(name=name)
+
+    return choose
 
 
 def probe_dispatch(iot, handlers) -> None:
@@ -176,6 +315,12 @@ def install(config: dict) -> None:
     bridge.TTS_URI = config["tts"]
     bridge.TTS_JA_URI = config.get("tts_ja", config["tts"])
     bridge.RELAY_PROVIDER = None
+    # The hooks stay unset for the owner's own IP addresses, so that path is unchanged.
+    named = any(value in MANAGED_URIS for value in config.values())
+    managed_tts = MANAGED["tts"] in (config["tts"], config.get("tts_ja"))
+    bridge.RESOLVE = resolve if named else None
+    bridge.VOICE_FOR = voice_chooser(bridge) if managed_tts else None
+    bridge.TTS_TIMEOUT = MANAGED_TTS_TIMEOUT if managed_tts else 45
 
     async def handle(cloud, payload):
         if not isinstance(payload, dict):

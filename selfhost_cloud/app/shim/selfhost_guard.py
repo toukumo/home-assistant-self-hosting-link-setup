@@ -28,7 +28,7 @@ import threading
 import types
 from urllib.parse import urlsplit
 
-SHIM_VERSION = "1.10.0"
+SHIM_VERSION = "1.11.0"
 BUILTIN = "homeassistant.components.cloud"
 SETTINGS_DIR = "selfhost"
 SETTINGS_FILE = "cloud.json"
@@ -659,6 +659,8 @@ def write_status(config_dir: str, state: str, reason: str = "", restart: list[st
         "detail": detail[:200],
         "restart_needed": restart or [],
         "voice": voice,
+        # This shim accepts the Basic voice names (shim 1.11.0); the app writes them only then.
+        "voice_names": 1,
         "warnings": [str(item)[:120] for item in (warnings or [])][:30],
         "updated": datetime.now(UTC).isoformat(timespec="seconds"),
     }
