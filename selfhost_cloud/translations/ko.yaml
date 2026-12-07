@@ -1,0 +1,6 @@
+configuration:
+  basic_voice:
+    name: 기본 음성
+    description: >-
+      이 Home Assistant에 직접 운영하는 음성 서비스가 없으면 공식 Whisper·Piper 앱을 설치해 Link 음성에
+      씁니다(디스크 약 0.7 GB, 메모리 약 0.5 GB, 느리고 단순한 음성). 끄면 더 쓰지 않고, 앱은 설치된 채로 둡니다.

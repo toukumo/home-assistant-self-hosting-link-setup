@@ -1,0 +1,7 @@
+configuration:
+  basic_voice:
+    name: 基本音声
+    description: >-
+      この Home Assistant に自分で運用する音声サービスがない場合、公式の Whisper と Piper アプリを
+      インストールして Link 音声に使います(ディスク約 0.7 GB、メモリ約 0.5 GB、遅くて簡素な音声)。
+      オフにすると使わなくなり、アプリはインストールされたまま残ります。

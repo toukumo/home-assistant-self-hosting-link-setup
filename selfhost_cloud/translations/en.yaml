@@ -1,0 +1,7 @@
+configuration:
+  basic_voice:
+    name: Basic voice
+    description: >-
+      When this Home Assistant has no voice services of its own, install and use the official
+      Whisper and Piper apps for Link voice (about 0.7 GB of disk and 0.5 GB of memory; slow,
+      simple speech). Turn off to stop using them; the apps stay installed.

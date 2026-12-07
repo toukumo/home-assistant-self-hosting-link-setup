@@ -20,6 +20,12 @@ STT_URI = os.environ.get("CLOUD_STT_URI")
 TTS_URI = os.environ.get("CLOUD_TTS_URI")
 TTS_JA_URI = os.environ.get("CLOUD_TTS_JA_URI", TTS_URI)
 RELAY_PROVIDER = None
+# Hooks the home side (the shim) sets for its Basic voice apps; the server never
+# sets them. RESOLVE(uri) gives the address to connect to; VOICE_FOR(uri,
+# language, voice) gives the voice to request instead of the default one.
+RESOLVE = None
+VOICE_FOR = None
+TTS_TIMEOUT = 45
 LANGUAGES = {"ko-KR": "ko", "ja-JP": "ja"}
 # A Link language tag as hass_nabucasa sends it (ko-KR, en-US, zh-Hans-CN, ...).
 LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}")
@@ -257,9 +263,13 @@ async def tts(request):
     rate = width = channels = None
     total = 0
     try:
-        async with asyncio.timeout(45):
+        async with asyncio.timeout(TTS_TIMEOUT):
             uri = TTS_JA_URI if language == "ja" else TTS_URI
             voice = None if language in LANGUAGES.values() else SynthesizeVoice(language=language)
+            if VOICE_FOR is not None:
+                voice = await VOICE_FOR(uri, language, voice)
+            if RESOLVE is not None:
+                uri = await RESOLVE(uri)
             async with AsyncClient.from_uri(uri) as client:
                 await client.write_event(Synthesize(text=text, voice=voice).event())
                 while True:
@@ -350,7 +360,8 @@ async def stt(request):
     pcm = await convert(content, input_format + ["-i", "pipe:0", "-t", "60", "-ar", "16000", "-ac", "1", "-f", "s16le", "pipe:1"])
     try:
         async with asyncio.timeout(120):
-            async with AsyncClient.from_uri(STT_URI) as client:
+            uri = await RESOLVE(STT_URI) if RESOLVE is not None else STT_URI
+            async with AsyncClient.from_uri(uri) as client:
                 await client.write_event(Transcribe(language=language).event())
                 await client.write_event(AudioStart(rate=16000, width=2, channels=1).event())
                 for i in range(0, len(pcm), 3200):

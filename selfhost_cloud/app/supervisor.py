@@ -146,6 +146,39 @@ class Supervisor:
         self._call("/core/api/services/persistent_notification/dismiss", "POST",
                    {"notification_id": notification_id}, timeout=20)
 
+    # ----- Basic voice: the official Whisper and Piper apps (hassio_role manager)
+    def supervisor_info(self) -> dict:
+        """arch, supported_arch and the like."""
+        return self.api("/info")
+
+    def host_info(self) -> dict:
+        """disk_free (GB) and the like."""
+        return self.api("/host/info")
+
+    def store_addon(self, slug: str) -> dict:
+        """Store facts of an app: installed, available, version_latest."""
+        return self.api(f"/store/addons/{slug}")
+
+    def addon_info(self, slug: str) -> dict:
+        """An installed app's state, options, boot and version."""
+        return self.api(f"/addons/{slug}/info")
+
+    def install_addon(self, slug: str) -> str | None:
+        """Start installing an app from the store; the job id when Supervisor runs it in the background."""
+        data = self.api(f"/store/addons/{slug}/install", "POST", {"background": True}, timeout=600)
+        job = data.get("job_id") if isinstance(data, dict) else None
+        return job if isinstance(job, str) else None
+
+    def job(self, job_id: str) -> dict:
+        """done and errors of one Supervisor job."""
+        return self.api(f"/jobs/{job_id}")
+
+    def set_addon_options(self, slug: str, body: dict) -> None:
+        self.api(f"/addons/{slug}/options", "POST", body)
+
+    def start_addon(self, slug: str) -> None:
+        self.api(f"/addons/{slug}/start", "POST", timeout=900)
+
     def keep_running(self) -> None:
         """Start with HAOS, restart on crash and update automatically."""
         self.api("/addons/self/options", "POST", {"boot": "auto", "watchdog": True, "auto_update": True})
