@@ -8,11 +8,13 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import secrets
 import threading
 import time
 
 from admin import AdminCheck, core_command
+import changes
 from connection import probe_voice
 from manager import Manager, Refused
 from supervisor import Supervisor
@@ -81,11 +83,12 @@ setInterval(applyTheme,2000);
 <label>TTS <input id="v-tts" inputmode="url" placeholder="tcp://192.168.1.10:10200"></label><button class="vcheck" data-k="tts" data-t="check"></button>
 <label>TTS (ja) <input id="v-tts_ja" inputmode="url" placeholder="tcp://192.168.1.10:10201"></label><button class="vcheck" data-k="tts_ja" data-t="check"></button>
 <p id="v-probe" role="status"></p><button class="main" id="do-voice" data-t="saveVoice"></button></details></section>
+<details id="news" hidden><summary id="news-title"></summary><ul id="news-list"></ul></details>
 <p id="result" role="status"></p></main>
 <script>
 const token=TOKEN;const lang=(navigator.language||'en').slice(0,2);const $=s=>document.querySelector(s);
 // 'cloud' before Core 2026.12, 'link' from it on, null when unknown (Link, with the menu named both ways).
-let era=ERA_JSON;
+let era=ERA_JSON;const news=NEWS_JSON;
 const ALL={en:{installTitle:'Connect to your %LINK% server',installHelp:'Choose ha-connection.json from your server administrator. Home Assistant restarts once.',install:'Connect',repair:'Repair',remove:'Disconnect',working:'Working… Home Assistant may restart. Reopen this page in two minutes.',
 notInstalled:'Not connected yet.',checking:'Checking…',confirmRemove:'Disconnect and restore the original configuration? Home Assistant restarts.',
 core:'Home Assistant',shim:'%LINK% connection',server:'Server',lastCheck:'Last check',failed:'Stopped:',
@@ -178,7 +181,12 @@ function setEra(e){era=e==='cloud'||e==='link'?e:null;const c=era==='cloud',N={H
  [L,M,O,B]=JSON.parse(RAW.replace(/%(HA|LINK|PRODUCT)%/g,(_,k)=>N[k]));
  Object.assign(L.reasons,M.reasons,O.reasons,B.reasons);Object.assign(M.events,O.events);
  document.title=N.PRODUCT;$('h1').textContent=N.PRODUCT;
- for(const e of document.querySelectorAll('[data-t]'))e.textContent=L[e.dataset.t]||e.dataset.t}
+ for(const e of document.querySelectorAll('[data-t]'))e.textContent=L[e.dataset.t]||e.dataset.t;
+ // What changed in this app version, in the page language (changes.json).
+ const nl=news&&Array.isArray(news[lg])?news[lg]:null;$('#news').hidden=!nl;
+ if(nl){$('#news-title').textContent=NEWS_T[lg].replace('{v}',news.version);const ul=$('#news-list');ul.textContent='';
+  for(const t of nl){const li=document.createElement('li');li.textContent=t.replace(/%(HA|LINK|PRODUCT)%/g,(_,k)=>N[k]);ul.append(li)}}}
+const NEWS_T={en:"What's new in {v}",ko:'{v}에서 바뀐 점',ja:'{v} の変更点'};
 const MANAGED={stt:'tcp://core-whisper:10300',tts:'tcp://core-piper:10200'};
 function basicLine(b){if(!b)return '';let t=B[b.state]||b.state;
  if(b.state==='installing')t=t.replace('{s}',(B.steps[b.step]||b.step)+(b.waiting?' — '+(B.waits[b.waiting]||b.waiting).replace('{n}',b.need_gb||'?'):''));
@@ -271,9 +279,16 @@ load();
 </script></html>"""
 
 
-def render_page(token: str, era: str | None) -> str:
-    """The page with its era ('cloud', 'link' or None) and setup token; the era goes in first."""
-    return PAGE.replace("ERA_JSON", json.dumps(era)).replace("TOKEN", json.dumps(token))
+def render_page(token: str, era: str | None, news: dict | None = None) -> str:
+    """The page with its era ('cloud', 'link' or None), this version's changes and setup token.
+
+    One pass, so an inserted value is never read as another placeholder; "<" is escaped so
+    no text can close the script.
+    """
+    values = {"ERA_JSON": json.dumps(era), "NEWS_JSON": json.dumps(news, ensure_ascii=False),
+              "TOKEN": json.dumps(token)}
+    values = {key: value.replace("<", "\\u003c") for key, value in values.items()}
+    return re.sub(r"ERA_JSON|NEWS_JSON|TOKEN", lambda match: values[match[0]], PAGE)
 
 
 def portal_link(command=None) -> dict:
@@ -315,7 +330,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.client_address[0] != INGRESS_PEER:
             return self.reply(403, {"reason": "ingress_only"})
         if self.path == "/":
-            return self.reply(200, render_page(self.server.token, self.server.manager.era()), html=True)
+            news = changes.page(changes.entry(self.server.manager.app_version))
+            return self.reply(200, render_page(self.server.token, self.server.manager.era(), news), html=True)
         if self.path == "/status":
             return self.reply(200, self.server.manager.summary())
         return self.reply(404, {"reason": "not_found"})

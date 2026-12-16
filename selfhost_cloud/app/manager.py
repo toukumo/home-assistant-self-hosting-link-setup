@@ -31,6 +31,7 @@ import time
 import yaml
 
 from basic_voice import BasicVoice
+import changes
 from connection import MANAGED_URIS, SERVER_FIELDS, Connection, local_voice, parse, validate
 from naming import era_of, named, product
 
@@ -45,6 +46,7 @@ RECOVERY_STALE_DAYS = 14
 OWN_ASSETS = ("selfhost-link-ui.js",)
 SETTINGS = ("cloud.json", "jwt-public.pem", "ca.pem")
 NOTIFICATION_ID = "selfhost_cloud_app"
+CHANGES_NOTIFICATION_ID = "selfhost_cloud_app_changes"
 # Shim refusals the app cannot fix by rewriting files. Any refusal not listed
 # here or in NEEDS_CONFIG / NEEDS_REPAIR also counts as needing an app update.
 NEEDS_UPDATE = {"patch_point_missing", "patch_point_changed", "sdk_uses_aws", "sdk_dev_defaults"}
@@ -1141,6 +1143,10 @@ class Manager:
             if not self.installed():
                 return self._event("not_installed")
             try:
+                self._announce_changes()
+            except Exception:  # noqa: BLE001 - a notice must never stop the watch
+                pass
+            try:
                 if self.recover_switch():
                     return {"state": "switch_recovered"}
             except Exception as err:  # noqa: BLE001 - reported; tried again on a later pass
@@ -1607,6 +1613,33 @@ class Manager:
             text = [f"{base} {more}" for base, more in zip(text, addition)]
         self._safe(self.supervisor.notify, product(era),
                    "\n\n".join(text) + f"\n\n(code: {kind}{':' + reason if reason else ''})", NOTIFICATION_ID)
+
+    def _announce_changes(self) -> None:
+        """Once per app version (an update, or the first watch after setup): what changed, in
+        Home Assistant's language (all three when it is unknown). Tried again on a later pass
+        while Home Assistant does not answer."""
+        state = self._load()
+        if self.app_version == "dev" or state.get("announced_version") == self.app_version:
+            return
+        item = changes.entry(self.app_version)
+        if item is not None:
+            config = None
+            try:
+                if self.supervisor.core_running():
+                    config = self.supervisor.core_config()
+            except Exception:  # noqa: BLE001 - retried on the next pass
+                config = None
+            if not isinstance(config, dict):
+                return
+            era = self.era()
+            try:
+                self.supervisor.notify(f"{product(era)} {self.app_version}",
+                                       changes.message(item, changes.language(config.get("language")), era),
+                                       CHANGES_NOTIFICATION_ID)
+            except Exception:  # noqa: BLE001 - retried on the next pass
+                return
+        state["announced_version"] = self.app_version
+        self._save(state)
 
     @staticmethod
     def _safe(call, *args) -> None:
