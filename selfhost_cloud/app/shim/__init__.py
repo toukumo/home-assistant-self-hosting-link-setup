@@ -44,7 +44,7 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.12.0"
+SHIM_VERSION = "1.13.0"
 SERVER_CHECK_SECONDS = 3600
 # {short}/{product} follow the running Core (selfhost_ui.names); the app's name stays literal.
 NOT_STARTED = (

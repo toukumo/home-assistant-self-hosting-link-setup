@@ -25,6 +25,7 @@ Fail soft: every problem is a websocket error code; Link itself is never touched
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import time
@@ -52,20 +53,21 @@ class PortalError(Exception):
 
 
 def _call(settings, token: str, method: str) -> dict:
-    from .selfhost_login import CLIENT_HEADER, client_header  # noqa: PLC0415
+    from . import selfhost_login  # noqa: PLC0415
 
     # The capability header lets the server's 2-step settings know this Home Assistant can ask for a code.
     request = urllib.request.Request(settings.url + ENDPOINT, method=method, data=b"" if method == "POST" else None,
                                      headers={"Authorization": "Bearer " + token, "Accept": "application/json",
-                                              CLIENT_HEADER: client_header()})
+                                              selfhost_login.CLIENT_HEADER: selfhost_login.client_header()})
     try:
-        with urllib.request.urlopen(request, context=settings.tls, timeout=TIMEOUT) as response:
+        # Never follows a redirect: the bearer token goes to the configured server only (a 30x is http_30x).
+        with selfhost_login.open_no_redirect(request, context=settings.tls, timeout=TIMEOUT) as response:
             data = response.read(MAX_ANSWER + 1)
     except urllib.error.HTTPError as err:
         err.close()
         raise PortalError({401: "unauthorized", 403: "unauthorized", 404: "not_supported", 405: "not_supported",
                            429: "rate_limited", 501: "not_supported"}.get(err.code, f"http_{err.code}")) from None
-    except (urllib.error.URLError, OSError, ValueError):
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException):
         raise PortalError("unreachable") from None
     if len(data) > MAX_ANSWER:
         raise PortalError("invalid_answer")

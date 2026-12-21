@@ -37,6 +37,8 @@ MAX_WHEEL = 5 * 1024 ** 2
 MAX_FILE = 1024 ** 2
 USER_AGENT = "selfhost-cloud-app"
 RETRY_SECONDS = 1800
+# An offered update that could not be checked for this long gets one notice.
+UNVERIFIED_SECONDS = 24 * 3600
 
 # Names of Cloud/Link (%PRODUCT% and the like) follow the INSTALLED Core, which the owner sees.
 HELD = (
@@ -67,6 +69,17 @@ NOT_HELD = (
     "アプリは更新を保留できませんでした(自動更新がオン、または更新が見つからない)。インストールしないで"
     "ください。今のバージョンで動作し続けます。アプリが保留できるよう Home Assistant Core の自動更新をオフにして"
     "ください。後で新しい Self-hosted Link アプリが対応すると、この通知は自動で消えます。",
+)
+UNVERIFIED = (
+    "Home Assistant {version} is offered, but for more than a day the app could not check whether "
+    "%PRODUCT% (remote access, voice and backups) keeps working with it. Wait before installing it; the "
+    "app keeps trying to check it. The Self-hosted Link app page shows the result of the check.",
+    "Home Assistant {version} 업데이트가 나왔지만, 앱이 하루 넘게 이 버전에서 %PRODUCT%(원격 접속·음성·백업)가 "
+    "계속 동작하는지 확인하지 못했습니다. 설치는 기다려 주세요. 앱은 계속 확인을 시도합니다. 확인 결과는 "
+    "Self-hosted Link 앱 화면에서 볼 수 있습니다.",
+    "Home Assistant {version} の更新が出ていますが、アプリは 1 日以上、このバージョンで %PRODUCT%(リモートアクセス・"
+    "音声・バックアップ)が動作し続けるか確認できていません。インストールは待ってください。アプリは確認を続けます。"
+    "確認結果は Self-hosted Link アプリの画面で見られます。",
 )
 BLOCKED_INSTALLED = (
     "Home Assistant {version} must not be used with %PRODUCT%. Install a newer version from "
@@ -269,11 +282,16 @@ class Gate:
                 self._notify(state, f"installed:{installed}", BLOCKED_INSTALLED, era_of(installed), version=installed)
                 result["state"] = "blocked_installed"
                 return result
-            if not VERSION.fullmatch(latest) or latest == installed or not info.get("update_available"):
+            if latest == installed or not info.get("update_available"):
                 self._release(state, held, keep=None)
                 self._dismiss(state)
                 result["state"] = "no_update"
                 return result
+            if not VERSION.fullmatch(latest):
+                # An update is offered under a version this check cannot read:
+                # undecided, so any hold and notice stay as they are. Nothing is
+                # checked on this path, so no notice says the app keeps checking.
+                return self._unchecked(state, held, result, installed, latest, announce=False)
             server_max = state.get("server_max") if type(state.get("server_max")) is int else None
             key = f"{latest}@{self.app_version}"
             if server_max is not None:
@@ -281,8 +299,7 @@ class Gate:
             if key not in verdicts:
                 retry = state.setdefault("retry_after", {})
                 if retry.get(latest, 0) > time.time():
-                    result["state"] = "unchecked"
-                    return result
+                    return self._unchecked(state, held, result, installed, latest)
                 try:
                     # SDK results depend on this app's rules, so they are kept per app version.
                     cache = state.setdefault("sdk", {}).setdefault(self.app_version, {})
@@ -294,8 +311,7 @@ class Gate:
                         if not others and not self._failed_here(latest):
                             # Only the tunnel check is missing: undecided. Keep any
                             # hold as it is and look again later.
-                            result["state"] = "unchecked"
-                            return result
+                            return self._unchecked(state, held, result, installed, latest)
                         if others:
                             # Held for another reason anyway; no need to look again.
                             verdicts[key] = [r for r in found if r != "snitun_unchecked"]
@@ -305,8 +321,12 @@ class Gate:
                 except Inconclusive as err:
                     LOG.info("Could not check Home Assistant %s yet (%s)", latest, err)
                     retry[latest] = time.time() + RETRY_SECONDS
-                    result["state"] = "unchecked"
-                    return result
+                    return self._unchecked(state, held, result, installed, latest)
+                except Exception:  # noqa: BLE001 - an unexpected file layout: not every pass
+                    LOG.exception("Could not check Home Assistant %s", latest)
+                    retry[latest] = time.time() + RETRY_SECONDS
+                    result.pop("reasons", None)
+                    return self._unchecked(state, held, result, installed, latest)
             reasons = list(verdicts[key]) if key in verdicts else list(result["reasons"])
             if self._failed_here(latest):
                 reasons.append("failed_on_this_home")
@@ -323,12 +343,42 @@ class Gate:
         finally:
             # What the app page shows the owner about the offered update.
             state["last"] = {"latest": latest, "state": result.get("state", "error"), "at": int(time.time())}
+            if result.get("state") != "unchecked":
+                state.pop("unchecked_since", None)
+                if result.get("state") is not None and str(state.get("notified", "")).startswith("unverified:"):
+                    # Decided now (skipped or released by the owner too): the notice is out of date.
+                    self._dismiss(state)
             # Keep the file small: only the verdicts of the current app version.
             state["verdicts"] = {k: v for k, v in verdicts.items()
                                  if k.split("#", 1)[0].endswith("@" + self.app_version)}
             sdk = state.get("sdk")
             state["sdk"] = {self.app_version: sdk.get(self.app_version, {})} if isinstance(sdk, dict) else {}
             self._save(state)
+
+    def _unchecked(self, state: dict, held: dict, result: dict, installed: str, latest: str,
+                   announce: bool = True) -> dict:
+        """Not checked yet: any hold and notice stay. Still unchecked after a day: tell the owner once.
+
+        announce=False: the offered version cannot be checked at all, so no notice
+        (it would say the app keeps checking).
+        """
+        result["state"] = "unchecked"
+        # Only version characters reach the notice, whatever Supervisor reported.
+        shown = re.sub(r"[^0-9A-Za-z.+-]", "", latest)[:40] or "?"
+        notified = str(state.get("notified", ""))
+        if notified.startswith("unverified:") and not (announce and notified.startswith(f"unverified:{shown}@")):
+            # The notice names a version no longer offered (or one this path does not check).
+            self._dismiss(state)
+        since = state.get("unchecked_since")
+        if not isinstance(since, dict) or since.get("latest") != latest \
+                or type(since.get("at")) not in (int, float):
+            since = state["unchecked_since"] = {"latest": latest, "at": int(time.time())}
+        record = held.get(latest)
+        if isinstance(record, dict) and not record.get("owner"):
+            return result  # held by the app already; its notice says more
+        if announce and time.time() - since["at"] > UNVERIFIED_SECONDS:
+            self._notify(state, f"unverified:{shown}", UNVERIFIED, era_of(installed), version=shown)
+        return result
 
     # held[version] = {"entity": id, "skipped": bool, "owner": bool}
     #   skipped: the app's skip took effect (seen as skipped_version == version)

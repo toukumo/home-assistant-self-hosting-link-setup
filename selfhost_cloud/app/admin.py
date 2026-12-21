@@ -122,8 +122,12 @@ class AdminCheck:
         return core_command({"type": "config/auth/list"})
 
     def allowed(self, user_ids: list) -> bool:
+        return self.check(user_ids) is True
+
+    def check(self, user_ids: list) -> bool | None:
+        """True for an admin, False for anyone else, None when the user list could not be read."""
         # Exactly one header, as Supervisor ingress sends it; a missing header
-        # or any lookup failure refuses.
+        # refuses, and so does a lookup failure (None).
         if len(user_ids) != 1 or not USER_ID.fullmatch(user_ids[0] or ""):
             return False
         with self._lock:
@@ -139,4 +143,4 @@ class AdminCheck:
                 return False
             except Exception:  # noqa: BLE001 - refuse when the user cannot be checked
                 self._cached = None
-                return False
+                return None

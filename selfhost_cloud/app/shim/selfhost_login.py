@@ -9,7 +9,13 @@ already maps to its own errors:
   for a revoked AWS session).
 - Network errors, 429 and 5xx become EndpointConnectionError, so a server
   outage never logs anyone out or clears stored tokens.
-- Anything else, including an invalid token, becomes an unknown error.
+- Anything else, including an invalid token, becomes an unknown error, except
+  while refreshing: there only 401/403 (or no refresh token) is a refusal and
+  every other failure is EndpointConnectionError (try again later).
+
+Requests never follow HTTP redirects (open_no_redirect): a 30x is an HTTP
+error, so the bearer token and credentials only ever go to the configured URL.
+Token checks allow LEEWAY seconds of clock difference and ignore "iat".
 
 2-step verification (server account page, optional; shim 1.9.0):
 - When it is on, /auth/login answers a right password with
@@ -37,6 +43,7 @@ the hook (a changed Core) the same call is still an unknown error, as before.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import http.client
 import json
 import ssl
 import time
@@ -60,7 +67,25 @@ TIMEOUT = 15
 MAX_RESPONSE = 65536
 MAX_CHALLENGE = 256
 CLIENT_HEADER = "X-Selfhost-Client"
+LEEWAY = 120
 _TWO_STEP: list[bool] = []
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A 30x answer stays an HTTPError: nothing is sent again to another address."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913
+        return None
+
+
+def open_no_redirect(request: urllib.request.Request, context: ssl.SSLContext | None = None,
+                     timeout: float | None = None):
+    """urllib.request.urlopen with the server's TLS settings that never follows a redirect.
+
+    Shared by selfhost_portal and selfhost_recovery (their bearer token must not follow a 30x).
+    """
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), _NoRedirect)
+    return opener.open(request, timeout=timeout)
 
 
 def two_step_supported() -> bool:
@@ -200,7 +225,7 @@ class LocalCognito:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(
+            with open_no_redirect(
                 request, context=self._settings.tls, timeout=TIMEOUT
             ) as response:
                 body = response.read(MAX_RESPONSE + 1)
@@ -213,8 +238,9 @@ class LocalCognito:
             if err.code == 429 or err.code >= 500:
                 raise error("EndpointConnectionError", f"Server unavailable ({err.code})") from None
             raise error("UnknownError", f"Unexpected server response ({err.code})") from None
-        except (OSError, ValueError):
-            # URLError, TLS failures and timeouts are OSError subclasses.
+        except (OSError, ValueError, http.client.HTTPException):
+            # URLError, TLS failures and timeouts are OSError subclasses; a cut or
+            # garbled answer (IncompleteRead, BadStatusLine, LineTooLong) is HTTPException.
             raise error("EndpointConnectionError", "Cannot reach the self-hosted Link server") from None
         if len(body) > MAX_RESPONSE:
             raise error("UnknownError", "Server response too large")
@@ -233,7 +259,9 @@ class LocalCognito:
             algorithms=["RS256"],
             issuer=self._settings.url,
             audience=AUDIENCE,
-            options={"require": ["exp"]} if use == "access" else {},
+            leeway=LEEWAY,
+            # A clock a little behind the server's must not refuse fresh tokens.
+            options={"require": ["exp"], "verify_iat": False} if use == "access" else {"verify_iat": False},
         )
         if claims.get("token_use") != use:
             raise jwt.InvalidTokenError("Unexpected token type")
@@ -277,9 +305,24 @@ class LocalCognito:
         self.mfa_tokens = None
 
     def renew_access_token(self) -> None:
+        """Refresh the tokens; only an explicit refusal may sign Link out.
+
+        401/403 (NotAuthorizedException) and a missing refresh token are refusals.
+        Every other failure (an odd answer, an invalid token, a bug) is reported
+        as EndpointConnectionError, so hass_nabucasa keeps the tokens and retries.
+        """
         if not self.refresh_token:
             raise error("NotAuthorizedException", "No refresh token")
-        self._accept(self._post("/auth/refresh", {"refresh_token": self.refresh_token}))
+        try:
+            self._accept(self._post("/auth/refresh", {"refresh_token": self.refresh_token}))
+        except ClientError as err:
+            code = err.response.get("Error", {}).get("Code")
+            if code in ("NotAuthorizedException", "EndpointConnectionError"):
+                raise
+            raise error("EndpointConnectionError", f"Token refresh failed ({code}); will retry") from None
+        except Exception as err:  # noqa: BLE001 - never a sign-out
+            raise error("EndpointConnectionError",
+                        f"Token refresh failed ({type(err).__name__}); will retry") from None
 
     def check_token(self, renew: bool = False) -> bool:
         """Return True when the access token needs renewal, like pycognito."""
