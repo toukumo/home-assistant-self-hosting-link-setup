@@ -152,11 +152,12 @@ MESSAGES = {
         "アプリが必要です(出た場合は自動更新でインストールされます)。"),
     "check_failed": (
         "Home Assistant's configuration check fails, so nothing was restarted. Settings > System > Repairs "
-        "and the log show why.",
+        "and the log show why. After fixing it, open the Self-hosted Link app and press Repair to check again "
+        "now.",
         "Home Assistant 설정 검사가 실패해 아무것도 재시작하지 않았습니다. 설정 > 시스템 > 수리 항목과 로그에서 "
-        "이유를 볼 수 있습니다.",
+        "이유를 볼 수 있습니다. 고친 뒤 바로 다시 검사하려면 Self-hosted Link 앱에서 복구를 누르세요.",
         "Home Assistant の設定チェックが失敗したため、何も再起動していません。設定 > システム > 修理 とログで"
-        "理由を確認できます。"),
+        "理由を確認できます。直した後すぐに再チェックするには Self-hosted Link アプリで「修復」を押してください。"),
     "logged_out": (
         "%LINK% is signed out. Sign in again under Settings > %HA%.",
         "%LINK%에서 로그아웃됐습니다. 설정 > %HA%에서 다시 로그인하세요.",
@@ -246,7 +247,15 @@ UPDATE_KINDS = ("needs_update", "shim_not_loaded", "repair_limit", "degraded", "
 # as Supervisor offers it, instead of waiting for Supervisor's own auto-update
 # (which skips releases younger than a day and runs every 16 hours).
 FAST_UPDATE_EVENTS = frozenset({"needs_update", "shim_not_loaded", "repair_limit"})
+# After Home Assistant refused that install (an HTTP error), ask again only after
+# these waits (seconds): the first, the second, then each later refusal.
+FAST_UPDATE_RETRY = (3600, 6 * 3600, 24 * 3600)
 APP_UPDATE_ENTITY = "update.self_hosted_cloud_update"
+# After a failed configuration check, the watch checks again only after this
+# wait, doubled each time up to a day, while configuration.yaml stays the same.
+# Repair always checks.
+CHECK_RETRY_SECONDS = 3600
+CHECK_RETRY_MAX = 24 * 3600
 
 
 class Refused(Exception):
@@ -916,6 +925,15 @@ class Manager:
             age = seconds
         return age >= seconds
 
+    @staticmethod
+    def _waited(record: dict, seconds: int) -> bool:
+        """record["at"] is at least that old, or in the future (a clock set back): due."""
+        try:
+            age = (datetime.now(UTC) - datetime.fromisoformat(record.get("at", ""))).total_seconds()
+        except (TypeError, ValueError):
+            return True
+        return age < 0 or age >= seconds
+
     def _start_core_again(self, state: dict) -> None:
         """Start Core after a switch left it stopped, at most once an hour."""
         if self._due(state, "paused_start_try"):
@@ -1158,7 +1176,10 @@ class Manager:
                 # but Core must not stay stopped after a switch.
                 state = self._load()
                 if not self.supervisor.core_running():
-                    self._start_core_again(state)
+                    if state.get("core_stopped_by_app"):
+                        # Only a Core this app stopped for the switch; one the
+                        # owner stopped is left alone, as when not switched.
+                        self._start_core_again(state)
                 elif state.pop("core_stopped_by_app", None):
                     self._save(state)
                 return self._event("paused")
@@ -1253,6 +1274,10 @@ class Manager:
             state.pop("bad", None)
             state["odd"] = 0
             changed = True
+        for done in ("check_backoff", "fast_update_refused"):
+            # Fixed some other way: a later failure starts again from the first wait.
+            if state.pop(done, None) is not None:
+                changed = True
         if self._offline(status):
             state["offline"] = state.get("offline", 0) + 1
             self._save(state)
@@ -1488,7 +1513,8 @@ class Manager:
 
         Only then: while Cloud works, a new release waits for Supervisor's
         normal auto-update, so a faulty release cannot break a working home at
-        once. Each offered version is tried once. Returns the version asked for.
+        once. Each offered version is installed at most once; a refusal (an HTTP
+        error) is asked again after 1 h, 6 h, then daily. Returns the version asked for.
         """
         if not isinstance(event, dict) or event.get("state") not in FAST_UPDATE_EVENTS:
             return None
@@ -1507,7 +1533,16 @@ class Manager:
                 return None
             state = self._load()
             tried = state.get("fast_update") if isinstance(state.get("fast_update"), dict) else {}
-            if latest in tried or self.supervisor.busy():
+            if latest in tried:
+                return None
+            refused = state.get("fast_update_refused")
+            refusals = 0
+            if isinstance(refused, dict) and refused.get("version") == latest \
+                    and type(refused.get("count")) is int and refused["count"] > 0:
+                refusals = refused["count"]
+                if not self._waited(refused, FAST_UPDATE_RETRY[min(refusals, len(FAST_UPDATE_RETRY)) - 1]):
+                    return None
+            if self.supervisor.busy():
                 return None
             entity = self._app_update_entity(latest)
             if entity is None:
@@ -1521,11 +1556,14 @@ class Manager:
             except Exception as err:  # noqa: BLE001
                 if re.search(r"\(\d{3}\)$", str(err)):
                     # Refused (for example the owner skipped this version): nothing
-                    # started; look again next pass rather than never.
+                    # started; look again later (1 h, 6 h, then daily) rather than never.
                     state["fast_update"] = {}
+                    state["fast_update_refused"] = {"version": latest, "count": refusals + 1, "at": now()}
                     self._save(state)
                     return None
                 # The update stops this app, so a cut connection is expected.
+            if state.pop("fast_update_refused", None) is not None:
+                self._save(state)
             return latest
         except Exception:  # noqa: BLE001 - Supervisor's own auto-update still applies
             return None
@@ -1577,16 +1615,40 @@ class Manager:
             return self._event("repair_limit", why=why)
         if self.supervisor.busy():
             return self._event("restart_deferred_busy", why=why)
+        failure, digest = f"{key}:{why}", self._configuration_digest()
+        backoff = state.get("check_backoff")
+        # A record far older than the longest wait is left over from an earlier problem.
+        same = isinstance(backoff, dict) and backoff.get("key") == failure and backoff.get("sha256") == digest \
+            and not self._waited(backoff, 2 * CHECK_RETRY_MAX)
+        delay = backoff.get("delay") if same and type(backoff.get("delay")) is int else 0
+        if same and not manual and delay > 0 and not self._waited(backoff, delay):
+            # The same check failed a moment ago on the same configuration.yaml;
+            # its notice is still shown. Repair checks at once.
+            return self._event("check_failed", why=why, retry_after=delay)
         try:
             self.supervisor.check_config()
-        except Exception:  # noqa: BLE001
+        except Exception as err:  # noqa: BLE001
+            # Wait only when Supervisor answered that the check failed (an HTTP error
+            # or a refusal); a cut connection or a timeout is tried again next pass.
+            answered = re.search(r"\(4\d\d\)$|rejected$", str(err)) is not None
+            if not manual and answered:
+                delay = min(delay * 2, CHECK_RETRY_MAX) if delay > 0 else CHECK_RETRY_SECONDS
+                state["check_backoff"] = {"key": failure, "sha256": digest, "delay": delay, "at": now()}
+                self._save(state)
             self._notify(state, "check_failed", why)
             return self._event("check_failed", why=why)
+        state.pop("check_backoff", None)
         restarts[key] = restarts.get(key, 0) + 1
         state["last_restart"] = now()
         self._save(state)
         self.supervisor.restart_core()
         return self._event("restarted", why=why, detail=detail)
+
+    def _configuration_digest(self) -> str | None:
+        try:
+            return sha256(read(self.config / "configuration.yaml"))
+        except Exception:  # noqa: BLE001 - unreadable counts as one more state
+            return None
 
     def _notify(self, state: dict, kind: str, reason: str = "") -> None:
         # One notification slot: remember only what it shows now, so any

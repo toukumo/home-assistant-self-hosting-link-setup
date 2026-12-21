@@ -11,6 +11,7 @@ reconnects without pairing or signing in again.
 
 Folder layout (0700):
   kit.key                 random 256-bit AES-GCM key, made once (0600)
+  kit.key.bad-<UTC time>Z a kit.key of the wrong size, set aside (newest only)
   kit-<UTC time>Z-<id>.enc the last two kits (0600): MAGIC + nonce + AES-GCM ciphertext
   status.json             last success, kit time, server version, last error;
                           no secrets (the app shows one line from it)
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 import hashlib
+import http.client
 import io
 import json
 import logging
@@ -33,6 +35,7 @@ import os
 from pathlib import Path
 import random
 import re
+import stat
 import tarfile
 import tempfile
 import urllib.error
@@ -42,6 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 
 FOLDER = Path(".selfhost-cloud") / "recovery"
 KEY_FILE = "kit.key"
+BAD_KEY_PREFIX = KEY_FILE + ".bad-"
 STATUS_FILE = "status.json"
 KIT_NAME = re.compile(r"kit-\d{8}T\d{12}Z-[0-9a-f]{12}\.enc")
 MAGIC = b"SHLRK1\n"
@@ -129,20 +133,41 @@ def write_status(config_dir: str, **fields) -> dict:
 
 
 def load_key(path: Path) -> bytes:
-    """The folder's AES key; made once. A new key makes older kits useless, so they go."""
+    """The folder's AES key; made once. A new key makes older kits useless, so they go.
+
+    A regular kit.key of the wrong size (a cut write, a bad restore) can never
+    open a kit, so it is set aside as kit.key.bad-<UTC time> (only the newest
+    such copy is kept) and a new key is made. A link, a non-regular file or an
+    unreadable key stays key_invalid: the shim never replaces those.
+    """
     key_path = path / KEY_FILE
     try:
-        fd = os.open(key_path, os.O_RDONLY | os.O_NOFOLLOW)
+        # O_NONBLOCK: a FIFO in its place must not hang the executor (refused below).
+        fd = os.open(key_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
         fd = None
     except OSError:  # a link (ELOOP) or an unreadable file
         raise KitError("key_invalid") from None
     if fd is not None:
+        try:
+            regular = stat.S_ISREG(os.fstat(fd).st_mode)
+        except OSError:
+            os.close(fd)
+            raise KitError("key_invalid") from None
+        if not regular:
+            os.close(fd)
+            raise KitError("key_invalid")
         with os.fdopen(fd, "rb") as stream:
             key = stream.read(64)
-        if len(key) != 32:
-            raise KitError("key_invalid")
-        return key
+        if len(key) == 32:
+            return key
+        bad = path / f"{BAD_KEY_PREFIX}{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
+        os.replace(key_path, bad)
+        for old in path.iterdir():
+            if old.name.startswith(BAD_KEY_PREFIX) and old.name != bad.name:
+                old.unlink()
+        _LOGGER.warning("The recovery kit key had the wrong size; it was set aside as %s and a new key is made",
+                        bad.name)
     key = os.urandom(32)
     _write(key_path, key, 0o600)
     for old in path.iterdir():
@@ -211,12 +236,15 @@ def verify(data: bytes, public_key: bytes | None = None) -> dict:
 
 def fetch(settings, token: str, previous: str | None) -> tuple[bytes | None, str | None]:
     """(kit bytes, header digest), or (None, previous) when unchanged."""
+    from .selfhost_login import open_no_redirect  # noqa: PLC0415
+
     headers = {"Authorization": "Bearer " + token, "Accept": "application/x-tar"}
     if previous:
         headers["If-None-Match"] = '"' + previous + '"'
     request = urllib.request.Request(settings.url + ENDPOINT, headers=headers)
     try:
-        with urllib.request.urlopen(request, context=settings.tls, timeout=TIMEOUT) as response:
+        # Never follows a redirect: the bearer token goes to the configured server only (a 30x is http_30x).
+        with open_no_redirect(request, context=settings.tls, timeout=TIMEOUT) as response:
             data = response.read(MAX_KIT + 1)
             digest = response.headers.get("X-Selfhost-Kit-Sha256")
     except urllib.error.HTTPError as err:
@@ -232,7 +260,7 @@ def fetch(settings, token: str, previous: str | None) -> tuple[bytes | None, str
             except (TypeError, ValueError, AttributeError):
                 retry = None
         raise KitError(reason or f"http_{err.code}", retry) from None
-    except (urllib.error.URLError, OSError, ValueError):
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException):
         raise KitError("unreachable") from None
     if len(data) > MAX_KIT:
         raise KitError("too_large")

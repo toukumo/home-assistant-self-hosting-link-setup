@@ -212,7 +212,11 @@ function kitLine(s){const r=s.recovery||{},K=M.kit,d=v=>new Date(v).toLocaleDate
  else t=r.last_error?K.noneErr.replace('{e}',r.last_error):K.none;
  $('#kit').textContent=K.label+': '+t;$('#kit').hidden=false}
 function fact(k,v){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('#facts').append(dt,dd)}
-async function load(){$('#summary').textContent=L.checking;try{const s=await (await fetch('./status')).json();
+// While Home Assistant restarts, the admin check cannot answer and /status is refused: ask again soon.
+let loadTimer=0,loadTries=0;
+function loadLater(){$('#summary').textContent=L.checking;clearTimeout(loadTimer);loadTimer=setTimeout(load,Math.min(60000,5000*2**Math.min(loadTries++,4)))}
+async function load(){$('#summary').textContent=L.checking;try{const r=await fetch('./status');if(!r.ok){loadLater();return}
+ const s=await r.json();loadTries=0;
  const se=s.era==='cloud'||s.era==='link'?s.era:null;if(se!==era)setEra(se);
  const m=s.migration||{},canMove=!s.installed&&m.possible;
  $('#install').hidden=s.installed||canMove||(m.reason&&m.reason!=='no_previous_copy');$('#migrate').hidden=!canMove;
@@ -243,7 +247,7 @@ async function load(){$('#summary').textContent=L.checking;try{const s=await (aw
  const bv=$('#bv-state');bv.textContent=basicLine(s.basic_voice);bv.hidden=!s.basic_voice;
  const own=$('#v-own');if(!own.dataset.seen){own.dataset.seen='1';own.open=!!(s.voice&&!basic)}
  const vs=shim.voice||'off';$('#v-state').textContent=vs==='on'?L.voiceOn:(vs==='off'?L.voiceOff:L.voiceUnavailable+(basic?'':' '+(vs==='unavailable:settings_invalid'?L.voiceBadSettings:L.voiceNeedsUpdate)));
-}catch(_){$('#summary').textContent=L.checking}}
+}catch(_){loadLater()}}
 for(const b of document.querySelectorAll('.vcheck'))b.onclick=async()=>{const k=b.dataset.k,out=$('#v-probe');out.textContent=L.checking;out.className='';
  try{const r=await fetch('./voice/check',{method:'POST',headers:{'Content-Type':'application/json','X-Setup-Token':token},body:JSON.stringify({uri:$('#v-'+k).value.trim(),kind:k==='stt'?'stt':'tts'})});const d=await r.json();
   out.textContent=b.previousElementSibling.textContent.trim()+': '+(r.ok?L.probe[d.state]||d.state:reason(d.reason==='bad_voice'?'bad_voice_uri':d.reason||''));out.className=r.ok&&d.state==='ok'?'':'err'}catch(_){out.textContent=reason('bad_voice_uri');out.className='err'}};
@@ -277,6 +281,14 @@ async function waitBack(){for(let i=0;i<72;i++){await new Promise(r=>setTimeout(
 $('#do-official').onclick=()=>{const back=$('#do-official').dataset.a==='back';if(confirm(back?O.confirmBack:O.confirmUse))post(back?'selfhosted':'official',{}).then(waitBack)};
 load();
 </script></html>"""
+
+
+# Shown instead of the page while the admin check cannot read Home Assistant's
+# users (Core starting): no token, and it loads the page again by itself.
+CHECKING_PAGE = """<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5">
+<title>Self-hosted Link</title><style>body{font-family:system-ui,sans-serif;margin:2em}</style></head>
+<body><p>Checking… · 확인 중… · 確認中…</p></body></html>"""
 
 
 def render_page(token: str, era: str | None, news: dict | None = None) -> str:
@@ -329,6 +341,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.client_address[0] != INGRESS_PEER:
             return self.reply(403, {"reason": "ingress_only"})
+        if self.path not in ("/", "/status"):
+            return self.reply(404, {"reason": "not_found"})
+        # The page carries the action token and the status names the server: admins only, as for actions.
+        admin = self.server.admin(self.headers.get_all("X-Remote-User-Id", []))
+        if admin is None and self.path == "/":
+            # Home Assistant's user list could not be read (Core starting): ask again shortly.
+            return self.reply(503, CHECKING_PAGE, html=True)
+        if admin is not True:
+            return self.reply(403, {"reason": "admin_required"})
         if self.path == "/":
             news = changes.page(changes.entry(self.server.manager.app_version))
             return self.reply(200, render_page(self.server.token, self.server.manager.era(), news), html=True)
@@ -342,7 +363,7 @@ class Handler(BaseHTTPRequestHandler):
                                      "/rollback", "/official", "/selfhosted", "/portal")
                 or self.headers.get_all("X-Setup-Token", []) != [self.server.token]):
             return self.reply(403, {"reason": "ingress_only"})
-        if not self.server.admin(self.headers.get_all("X-Remote-User-Id", [])):
+        if self.server.admin(self.headers.get_all("X-Remote-User-Id", [])) is not True:
             return self.reply(403, {"reason": "admin_required"})
         try:
             if (len(self.headers.get_all("Content-Length", [])) != 1 or self.headers.get("Transfer-Encoding")
@@ -401,7 +422,8 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    admin = staticmethod(AdminCheck().allowed)
+    # True, False, or None when the user list could not be read.
+    admin = staticmethod(AdminCheck().check)
 
 
 def watch(manager: Manager, stop: threading.Event) -> None:

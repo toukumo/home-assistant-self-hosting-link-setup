@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.19.0
+
+**English**
+
+- Security and reliability fixes: a short server or network hiccup no longer signs Home Assistant out of Link, and a damaged recovery key is replaced by itself.
+- When a setup check fails, the app waits longer between retries instead of restarting Home Assistant again and again; press Repair to check again at once.
+- Only administrators can open the app's page and status.
+
+**한국어**
+
+- 보안·안정성 수정: 서버나 네트워크가 잠깐 끊겨도 Home Assistant가 Link에서 로그아웃되지 않고, 손상된 복구 키는 스스로 다시 만듭니다.
+- 설정 확인이 실패하면 Home Assistant를 계속 다시 시작하지 않고 점점 더 오래 기다렸다가 다시 확인합니다. 바로 다시 확인하려면 [복구]를 누르세요.
+- 앱 화면과 상태는 관리자만 볼 수 있습니다.
+
+**日本語**
+
+- セキュリティと安定性の修正: サーバーやネットワークが一時的に切れても Home Assistant が Link からサインアウトされず、壊れた復旧キーは自動で作り直されます。
+- 設定の確認に失敗したとき、Home Assistant を何度も再起動せず、間隔を広げて再確認します。すぐに再確認するには「修復」を押してください。
+- アプリの画面と状態は管理者だけが開けます。
+
 ## 1.18.0
 
 **English**
