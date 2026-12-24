@@ -128,7 +128,9 @@ def error(code: str, message: str) -> ClientError:
 
 
 ACCOUNTS_CODE = "SelfhostAccountsByAdministrator"
-ACCOUNTS_TEMPLATE = "Accounts are created by your {product} server administrator."
+ACCOUNTS_TEMPLATE = ("Accounts are created by your {product} server administrator. / "
+                     "계정은 {product} 서버 관리자가 만듭니다. / "
+                     "アカウントは{product}サーバーの管理者が作成します。")
 try:  # The product name follows the running Core (Self-hosted Cloud before 2026.12).
     from .selfhost_ui import fill as _fill
 

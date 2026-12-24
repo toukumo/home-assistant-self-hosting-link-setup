@@ -45,16 +45,16 @@ HELD = (
     "Home Assistant {version} is held back: with it, %PRODUCT% would stop (remote access, voice and "
     "backups). Nothing else changes and Home Assistant keeps running on {installed}, which you can keep "
     "using. If a newer Self-hosted Link app supports this version later, the update is offered again by "
-    "itself. It also holds back the other fixes in that "
-    "release; to install it anyway, open Settings > Updates, show skipped updates and install it.",
+    "itself. Holding it back also delays the other fixes in that "
+    "release; to install it anyway, open Settings > System > Updates, choose Show skipped updates and install it.",
     "Home Assistant {version} 업데이트를 보류했습니다. 이 버전에서는 %PRODUCT%(원격 접속·음성·백업)가 "
-    "멈춥니다. 다른 것은 바뀌지 않고 Home Assistant는 {installed}로 계속 동작하며 그대로 써도 됩니다. "
+    "멈춥니다. 다른 것은 바뀌지 않고 Home Assistant는 {installed} 버전으로 계속 동작하며 그대로 써도 됩니다. "
     "나중에 새 Self-hosted Link 앱이 이 버전을 지원하면 업데이트가 저절로 다시 표시됩니다. 그 릴리스의 다른 수정도 함께 보류됩니다. 그래도 설치하려면 "
-    "설정 > 업데이트에서 건너뛴 업데이트를 표시해 설치하세요.",
+    "설정 > 시스템 > 업데이트에서 '건너뛴 업데이트 표시'를 누르고 설치하세요.",
     "Home Assistant {version}の更新を保留しました。このバージョンでは%PRODUCT%（リモートアクセス・音声・"
     "バックアップ）が止まります。ほかは何も変わらず、Home Assistantは{installed}のまま動作し、"
     "そのまま使えます。後で新しいSelf-hosted Linkアプリがこのバージョンに対応すると、更新は自動で再表示されます。そのリリースの他の修正も保留されます。"
-    "それでもインストールする場合は、「設定→更新」でスキップした更新を表示してインストールしてください。",
+    "それでもインストールする場合は、「設定→システム→アップデート」で「スキップしたアップデートを表示」を選んでインストールしてください。",
 )
 NOT_HELD = (
     "Home Assistant {version} would stop %PRODUCT% (remote access, voice and backups), and the app "
@@ -83,10 +83,10 @@ UNVERIFIED = (
 )
 BLOCKED_INSTALLED = (
     "Home Assistant {version} must not be used with %PRODUCT%. Install a newer version from "
-    "Settings > Updates.",
-    "Home Assistant {version}은 %PRODUCT%와 함께 쓰면 안 되는 버전입니다. 설정 > 업데이트에서 더 새 "
+    "Settings > System > Updates.",
+    "Home Assistant {version} 버전은 %PRODUCT%와 함께 쓰면 안 됩니다. 설정 > 시스템 > 업데이트에서 더 새로운 "
     "버전을 설치하세요.",
-    "Home Assistant {version}は%PRODUCT%と一緒に使えないバージョンです。「設定→更新」から新しい"
+    "Home Assistant {version}は%PRODUCT%と一緒に使えないバージョンです。「設定→システム→アップデート」から新しい"
     "バージョンをインストールしてください。",
 )
 

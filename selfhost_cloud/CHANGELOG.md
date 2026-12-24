@@ -1,10 +1,27 @@
 # Changelog
 
+## 1.19.2
+
+**English**
+
+- All texts were proofread in English, Korean and Japanese: menu names now match Home Assistant, and wrong or unnatural wording was corrected.
+- The app's page follows Home Assistant's language and explains problems in words instead of codes.
+
+**한국어**
+
+- 한국어·일본어·영어 문구를 모두 검수했습니다. 메뉴 이름을 Home Assistant와 맞추고, 틀리거나 어색한 표현을 고쳤습니다.
+- 앱 화면이 Home Assistant의 언어를 따르고, 문제를 코드 대신 문장으로 알려 줍니다.
+
+**日本語**
+
+- 日本語・韓国語・英語の文章をすべて見直しました。メニュー名をHome Assistantに合わせ、誤りや不自然な表現を直しました。
+- アプリの画面がHome Assistantの言語に合わせて表示され、問題をコードではなく文章で説明します。
+
 ## 1.19.1
 
 **English**
 
-- Japanese texts no longer have spaces between Latin and Japanese characters, and use Japanese punctuation.
+- Japanese texts no longer have spaces between Latin and Japanese characters, and they now use Japanese punctuation.
 
 **한국어**
 
@@ -18,21 +35,21 @@
 
 **English**
 
-- Security and reliability fixes: a short server or network hiccup no longer signs Home Assistant out of Link, and a damaged recovery key is replaced by itself.
+- Security and reliability fixes: a short server or network hiccup no longer signs Home Assistant out of Link, and a damaged recovery key is replaced automatically.
 - When a setup check fails, the app waits longer between retries instead of restarting Home Assistant again and again; press Repair to check again at once.
 - Only administrators can open the app's page and status.
 
 **한국어**
 
 - 보안·안정성 수정: 서버나 네트워크가 잠깐 끊겨도 Home Assistant가 Link에서 로그아웃되지 않고, 손상된 복구 키는 스스로 다시 만듭니다.
-- 설정 확인이 실패하면 Home Assistant를 계속 다시 시작하지 않고 점점 더 오래 기다렸다가 다시 확인합니다. 바로 다시 확인하려면 [복구]를 누르세요.
+- 설정 검사가 실패하면 Home Assistant를 계속 재시작하지 않고 점점 더 오래 기다렸다가 다시 검사합니다. 바로 다시 검사하려면 복구를 누르세요.
 - 앱 화면과 상태는 관리자만 볼 수 있습니다.
 
 **日本語**
 
-- セキュリティと安定性の修正：サーバーやネットワークが一時的に切れてもHome AssistantがLinkからサインアウトされず、壊れた復旧キーは自動で作り直されます。
+- セキュリティと安定性の修正：サーバーやネットワークの接続が一時的に切れてもHome AssistantがLinkからログアウトされず、壊れた復旧キーは自動で作り直されます。
 - 設定の確認に失敗したとき、Home Assistantを何度も再起動せず、間隔を広げて再確認します。すぐに再確認するには「修復」を押してください。
-- アプリの画面と状態は管理者だけが開けます。
+- アプリの画面と状態は管理者だけが見られます。
 
 ## 1.18.0
 
@@ -74,12 +91,12 @@
 
 **한국어**
 
-- Basic voice가 Home Assistant 재시작이 끝난 뒤에 사용 언어를 읽고, 매일 다시 확인합니다.
+- 기본 음성이 Home Assistant 재시작이 끝난 뒤에 사용 언어를 읽고, 매일 다시 확인합니다.
 - Piper에서 일본어를 켜야 할 때 화면에서 알려 줍니다.
 
 **日本語**
 
-- Basic voiceはHome Assistantの再起動が終わってから使用言語を読み取り、毎日確認し直します。
+- 基本音声はHome Assistantの再起動が終わってから使用言語を読み取り、毎日確認し直します。
 - Piperで日本語を有効にする必要があるときは画面でお知らせします。
 
 ## 1.16.0
@@ -90,8 +107,8 @@
 
 **한국어**
 
-- Basic voice: 음성 서비스를 설정하지 않았으면 공식 Whisper·Piper 앱을 설치하고 연결해 Link 음성이 항상 동작하게 합니다.
+- 기본 음성: 음성 서비스를 설정하지 않았으면 공식 Whisper·Piper 앱을 설치하고 연결해 Link 음성이 항상 동작하게 합니다.
 
 **日本語**
 
-- Basic voice：音声サービスが未設定なら公式のWhisper・Piperアプリをインストールして接続し、Linkの音声が常に使えるようにします。
+- 基本音声：音声サービスが未設定なら公式のWhisper・Piperアプリをインストールして接続し、Linkの音声が常に使えるようにします。

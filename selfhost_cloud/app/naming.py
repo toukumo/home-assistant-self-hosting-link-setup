@@ -16,7 +16,7 @@ RENAMED = (2026, 12)
 PLACEHOLDER = re.compile(r"%(HA|LINK|PRODUCT)%")
 # Core version unknown: the Link names, with Home Assistant's menu named both ways (en, ko, ja).
 HA_BOTH = ("Home Assistant Link (called Home Assistant Cloud before 2026.12)",
-           "Home Assistant Link(2026.12 이전 이름 Home Assistant Cloud)",
+           "Home Assistant Link(2026.12 전에는 Home Assistant Cloud)",
            "Home Assistant Link（2026.12より前はHome Assistant Cloud）")
 
 

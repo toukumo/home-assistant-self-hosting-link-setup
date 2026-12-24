@@ -88,7 +88,7 @@ MESSAGES = {
         "Home Assistant가 이 앱이 지원하지 않는 방식으로 바뀌어, 로그인을 보호하려고 %LINK%를 멈췄습니다. "
         "Home Assistant 자체는 그대로 동작합니다. 이 버전을 지원하는 새 Self-hosted Link 앱이 나오기 전까지 "
         "%LINK%는 꺼져 있습니다(새 앱이 나오면 자동 업데이트가 설치합니다).",
-        "Home Assistantがこのアプリの未対応の形で変わったため、ログインを守るため%LINK%を停止しました。"
+        "Home Assistantがこのアプリの対応していない形に変わったので、ログインを守るために%LINK%を停止しました。"
         "Home Assistant自体はそのまま動作します。このバージョンに対応した新しいSelf-hosted Linkアプリが出るまで"
         "%LINK%はオフのままです（出た場合は自動更新でインストールされます）。"),
     "needs_config": (
@@ -111,10 +111,10 @@ MESSAGES = {
         "'시작'을 누르세요. 몇 분 뒤 저절로 다시 연결됩니다. 아니면 서버 관리자에게 알려 주세요. 연결이 "
         "돌아오면 이 알림은 저절로 사라집니다.",
         "Home Assistantが約15分間%LINK%サーバーに接続できていないため、リモートアクセス・音声・バックアップが"
-        "使えない場合があります。Home Assistant側で変更することはありません。まず自宅のインターネットが使えるか"
-        "確認してください。使えてサーバーを自分で運用している場合は、クラウドのコンソール（例：cloud.oracle.com→"
+        "使えない場合があります。Home Assistant側で変更する必要はありません。まず自宅のインターネットが使えるか"
+        "確認してください。インターネットが使えて、サーバーを自分で運用している場合は、クラウドのコンソール（例：cloud.oracle.com→"
         "コンピュート→インスタンス）にログインし、サーバーが「停止済み」なら「起動」を押してください。数分後に"
-        "自動で再接続します。それ以外はサーバー管理者に連絡してください。接続が戻るとこの通知は自動で消えます。"),
+        "自動で再接続します。それ以外の場合はサーバー管理者に連絡してください。接続が戻るとこの通知は自動で消えます。"),
     "server_update_needed": (
         "Your %LINK% server does not list some newer %LINK% services this Home Assistant knows. Home Assistant "
         "then uses its default addresses on your server for every %LINK% service, so most things keep working. "
@@ -125,7 +125,7 @@ MESSAGES = {
         "없습니다. 서버는 보통 스스로 갱신되며, 계속되면 서버 관리자에게 알려 주세요.",
         "このHome Assistantが知っている新しい%LINK%サービスの一部を、サーバーがまだ案内していません。この場合"
         "Home Assistantはすべての%LINK%サービスにサーバーの既定アドレスを使うので、ほとんどは動作し続けます。"
-        "Home Assistant側で変更することはありません。サーバーは通常自動で更新されます。続く場合はサーバー管理者に"
+        "Home Assistant側で変更する必要はありません。サーバーは通常自動で更新されます。この通知が続く場合はサーバー管理者に"
         "連絡してください。"),
     "shim_not_loaded": (
         "Home Assistant did not load the %PRODUCT% connection after an update, so %LINK% is off. "
@@ -151,12 +151,12 @@ MESSAGES = {
         "試すにはSelf-hosted Linkアプリで「修復」を押してください。それでも直らない場合は新しいSelf-hosted Link"
         "アプリが必要です（出た場合は自動更新でインストールされます）。"),
     "check_failed": (
-        "Home Assistant's configuration check fails, so nothing was restarted. Settings > System > Repairs "
+        "Home Assistant's configuration check failed, so nothing was restarted. Settings > System > Repairs "
         "and the log show why. After fixing it, open the Self-hosted Link app and press Repair to check again "
         "now.",
-        "Home Assistant 설정 검사가 실패해 아무것도 재시작하지 않았습니다. 설정 > 시스템 > 수리 항목과 로그에서 "
+        "Home Assistant 설정 검사가 실패해 아무것도 재시작하지 않았습니다. 설정 > 시스템 > 문제 해결 항목과 로그에서 "
         "이유를 볼 수 있습니다. 고친 뒤 바로 다시 검사하려면 Self-hosted Link 앱에서 복구를 누르세요.",
-        "Home Assistantの設定チェックが失敗したため、何も再起動していません。「設定→システム→修理」とログで"
+        "Home Assistantの設定チェックが失敗したため、何も再起動していません。「設定→システム→修復」とログで"
         "理由を確認できます。直した後すぐに再チェックするにはSelf-hosted Linkアプリで「修復」を押してください。"),
     "logged_out": (
         "%LINK% is signed out. Sign in again under Settings > %HA%.",
@@ -171,22 +171,22 @@ MESSAGES = {
         "원격 접속·음성·백업은 그대로 동작하니 할 일은 없습니다. 새 Self-hosted Link 앱이 나오면 제한이 "
         "풀립니다(자동 업데이트가 설치합니다).",
         "%LINK%は動作していますが、Home Assistantが変わったため一部（アカウント登録、このアプリの接続状態表示など）"
-        "が制限されています。リモートアクセス・音声・バックアップは動作するので、することはありません。新しい"
+        "が制限されています。リモートアクセス・音声・バックアップは引き続き動作するため、対応は不要です。新しい"
         "Self-hosted Linkアプリが出ると制限が解除されます（自動更新でインストールされます）。"),
     "voice_off": (
         "%LINK% speech through your own voice services is off because Home Assistant changed. Remote access "
         "and login keep working. A newer Self-hosted Link app would turn it back on (automatic updates "
         "install it if one is released).",
-        "Home Assistant가 바뀌어 집 음성 서비스로 가는 %LINK% 음성이 꺼졌습니다. 원격 접속과 로그인은 그대로입니다. "
+        "Home Assistant가 바뀌어 직접 운영하는 음성 서비스를 쓰는 %LINK% 음성이 꺼졌습니다. 원격 접속과 로그인은 그대로 동작합니다. "
         "새 Self-hosted Link 앱이 나오면 다시 켜집니다(자동 업데이트가 설치합니다).",
-        "Home Assistantが変わったため、自宅の音声サービスへの%LINK%音声がオフになりました。リモートアクセスと"
-        "ログインはそのままです。新しいSelf-hosted Linkアプリが出ると元に戻ります（自動更新でインストールされます）。"),
+        "Home Assistantが変わったため、自宅の音声サービスを使う%LINK%音声がオフになりました。リモートアクセスと"
+        "ログインは引き続き使えます。新しいSelf-hosted Linkアプリが出ると音声は再びオンになります（自動更新でインストールされます）。"),
     "voice_settings": (
         "The saved voice service addresses are not valid, so %LINK% speech through your own voice services is "
         "off. Open the Self-hosted Link app and enter them again.",
-        "저장된 음성 서비스 주소가 올바르지 않아 집 음성 서비스로 가는 %LINK% 음성이 꺼졌습니다. Self-hosted Link "
+        "저장된 음성 서비스 주소가 올바르지 않아 직접 운영하는 음성 서비스를 쓰는 %LINK% 음성이 꺼져 있습니다. Self-hosted Link "
         "앱에서 다시 입력하세요.",
-        "保存された音声サービスのアドレスが正しくないため、自宅の音声サービスへの%LINK%音声がオフです。"
+        "保存された音声サービスのアドレスが正しくないため、自宅の音声サービスを使う%LINK%音声がオフになっています。"
         "Self-hosted Linkアプリで入力し直してください。"),
     "new_feature_unsupported": (
         "A newer %LINK% feature of this Home Assistant is not offered by your server yet; everything else "
@@ -199,9 +199,9 @@ MESSAGES = {
         "Your %LINK% server lists another host for some %LINK% services, so Home Assistant sends its %LINK% "
         "sign-in there too. If your server administrator did not set this up on purpose, tell them.",
         "%LINK% 서버가 일부 %LINK% 서비스에 다른 호스트를 알려 주어, Home Assistant가 %LINK% 로그인 정보도 그곳으로 "
-        "보냅니다. 서버 관리자가 일부러 설정한 것이 아니라면 알려 주세요.",
+        "보냅니다. 서버 관리자가 일부러 설정한 것이 아니라면 관리자에게 알려 주세요.",
         "%LINK%サーバーが一部の%LINK%サービスに別のホストを案内しているため、Home Assistantは%LINK%の"
-        "ログイン情報もそこへ送ります。サーバー管理者が意図して設定したものでなければ、伝えてください。"),
+        "ログイン情報もそこへ送ります。サーバー管理者が意図して設定したものでなければ、管理者に知らせてください。"),
     "switch_stuck": (
         "%PRODUCT% could not finish switching between the official %HA% and "
         "%PRODUCT%. It tries again by itself about once an hour. If configuration.yaml was edited "
@@ -221,11 +221,11 @@ MESSAGES = {
         "Home Assistant에서 바꿀 것은 없습니다. 복구 키트가 있으면 다시 로그인하지 않고 서버를 다시 만들 수 "
         "있습니다. 이 알림이 계속되면 서버 관리자에게 알려 주세요(서버 업데이트가 필요할 수 있습니다).",
         "Home Assistantは2週間、%LINK%サーバーから新しい復旧キットを受け取っていません。%LINK%は動作しており、"
-        "Home Assistant側で変更することはありません。復旧キットがあれば再ログインせずにサーバーを作り直せます。"
+        "Home Assistant側で変更する必要はありません。復旧キットがあれば再ログインせずにサーバーを作り直せます。"
         "この通知が続く場合はサーバー管理者に連絡してください（サーバーの更新が必要な場合があります）。"),
     "needs_repair": (
         "%PRODUCT% needs attention. Open the app and press Repair.",
-        "%PRODUCT%에 확인이 필요합니다. 앱을 열고 복구를 누르세요.",
+        "%PRODUCT%에 문제가 있어 확인이 필요합니다. 앱을 열고 복구를 누르세요.",
         "%PRODUCT%の確認が必要です。アプリを開いて「修復」を押してください。"),
 }
 # Added to "wait for an app update" notices when Supervisor already has one.
@@ -235,13 +235,13 @@ APP_UPDATE = (
     "새 Self-hosted Link 앱이 나왔지만 아직 설치되지 않았습니다. 설정 > 앱 > Self-hosted Link에서 업데이트를 "
     "누르세요.",
     "新しいSelf-hosted Linkアプリがありますが、まだインストールされていません。「設定→アプリ→"
-    "Self-hosted Link」で更新を押してください。")
+    "Self-hosted Link」で「更新」を押してください。")
 # Added when Link worked on an earlier Core this app recorded.
 ROLLBACK = (
     "To get %LINK% back now, open the Self-hosted Link app and press \"Go back to {version}\" "
     "(a backup is made first).",
     "지금 %LINK%를 되살리려면 Self-hosted Link 앱에서 \"{version}(으)로 되돌리기\"를 누르세요(먼저 백업합니다).",
-    "今すぐ%LINK%を戻すには、Self-hosted Linkアプリで「{version}に戻す」を押してください（先にバックアップします）。")
+    "今すぐ%LINK%を復旧するには、Self-hosted Linkアプリで「{version}に戻す」を押してください（先にバックアップします）。")
 UPDATE_KINDS = ("needs_update", "shim_not_loaded", "repair_limit", "degraded", "voice_off")
 # Cloud is down and only a newer app can bring it back: install that app as soon
 # as Supervisor offers it, instead of waiting for Supervisor's own auto-update
