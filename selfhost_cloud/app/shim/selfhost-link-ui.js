@@ -134,42 +134,42 @@
       otherBackup: '계속하면 서버에 있는 {short} 백업이 바뀔 수 있습니다. 먼저 {short} 계정 페이지에서 내려받아 둘 수 있습니다.',
     },
     ja: {
-      account: '{product} アカウント',
+      account: '{product}アカウント',
       logo: '{product}',
-      subscription: 'セルフホスト(サブスクリプション不要)',
-      ready: '{product} サーバーがこれらの機能を提供します。今すぐ設定するか、いつでも後から設定できます。',
-      featuresIntro: '自分の {product} サーバーで、どこからでも家にアクセスし、音声を使い、バックアップを保管できます。',
-      backupInfo: '暗号化された Home Assistant のバックアップを {product} サーバーに保管できます。',
-      address: '{product} のアドレスで利用できるようになります。',
-      noAccess: '{short} サーバーには暗号化されたバックアップだけが保存されます。暗号化キーは安全に保管してください。',
-      google: '{google} を使うには、Google Home アプリで「追加」→「Google Home と連携」を開き、{short} サーバーの' +
-        '管理者が用意したサービス(名前の先頭に「[test]」が付くことがあります)を選んで、{product} アカウントでログインしてください。',
-      googleOn: '{google} 連携済み',
-      googleOff: '{google} で家を操作',
-      voiceHelper: 'Google と Home Assistant の音声',
-      voiceBody: 'Assist で好きな方法で家と話せます。{google} も追加できます。',
+      subscription: 'セルフホスト（サブスクリプション不要）',
+      ready: '{product}サーバーがこれらの機能を提供します。今すぐ設定するか、いつでも後から設定できます。',
+      featuresIntro: '自分の{product}サーバーで、どこからでも家にアクセスし、音声を使い、バックアップを保管できます。',
+      backupInfo: '暗号化されたHome Assistantのバックアップを{product}サーバーに保管できます。',
+      address: '{product}のアドレスで利用できるようになります。',
+      noAccess: '{short}サーバーには暗号化されたバックアップだけが保存されます。暗号化キーは安全に保管してください。',
+      google: '{google}を使うには、Google Homeアプリで「追加」→「Google Homeと連携」を開き、{short}サーバーの' +
+        '管理者が用意したサービス（名前の先頭に「[test]」が付くことがあります）を選んで、{product}アカウントでログインしてください。',
+      googleOn: '{google}連携済み',
+      googleOff: '{google}で家を操作',
+      voiceHelper: 'GoogleとHome Assistantの音声',
+      voiceBody: 'Assistで好きな方法で家と話せます。{google}も追加できます。',
       manage: 'アカウント管理',
-      openLink: '{short} アカウントページを開く(このリンクは 60 秒間、一度だけ使えます)',
-      startTitle: '自分の {short} サーバーでつながる家',
-      startLead: '{product} は、この Home Assistant を自分または管理者が運用する {short} サーバーにつなぎます。' +
-        'リモートアクセス、音声、オフサイトバックアップ、{google} が使えます。',
-      noAccount: 'アカウントがまだない場合は、{product} サーバーの管理者が作成します。',
-      signInLead: '{product} アカウントでログインしてください。',
-      googleTitle: 'かんたん {google}',
-      googleBody: 'Google のスピーカーやディスプレイですべてのデバイスを操作できます。連携は自分の {short} サーバーを経由します。',
-      remoteBody: '自分の {short} サーバー経由で、どこからでも安全に家にアクセスできます。',
-      assistantsBody: '{google} 対応デバイスから Home Assistant のデバイスを操作できます。',
-      features: '外出先からシステムにアクセスし、{google} で家を操作できます。',
-      voiceSub: '{short} サーバー経由の Assist 用音声合成と音声認識',
-      sttInfo: 'Assist が音声コマンドを理解するために使います。{product} は音声を自宅の音声サービスに送ります。',
-      cloudhook: 'Home Assistant アプリを設定すると、Webhook が自動で登録されます。{product} では、' +
-        'これが自分の {short} サーバー上の固有の秘密 URL(クラウドフック)になります。',
-      cloudhooks: 'Home Assistant アプリは接続したデバイスごとにこの Webhook を自動で作成します。{product} では' +
-        ' {short} サーバー上のクラウドフックになり、スマートフォンがどこからでも位置情報やセンサー情報を家に送れます。',
-      otherHome: '別の Home Assistant がこの {product} アカウントでログインしています。1 つのアカウントを同時に' +
-        '使えるのは 1 台の Home Assistant だけです。ここでログインすると、もう一方は {short} から切断され、その ' +
-        'Home Assistant でもう一度ログインする必要があります。',
-      otherBackup: '続けると、サーバー上の {short} バックアップが置き換わることがあります。先に {short} アカウントページで' +
+      openLink: '{short}アカウントページを開く（このリンクは60秒間、一度だけ使えます）',
+      startTitle: '自分の{short}サーバーでつながる家',
+      startLead: '{product}は、このHome Assistantを自分または管理者が運用する{short}サーバーにつなぎます。' +
+        'リモートアクセス、音声、オフサイトバックアップ、{google}が使えます。',
+      noAccount: 'アカウントがまだない場合は、{product}サーバーの管理者が作成します。',
+      signInLead: '{product}アカウントでログインしてください。',
+      googleTitle: 'かんたん{google}',
+      googleBody: 'Googleのスピーカーやディスプレイですべてのデバイスを操作できます。連携は自分の{short}サーバーを経由します。',
+      remoteBody: '自分の{short}サーバー経由で、どこからでも安全に家にアクセスできます。',
+      assistantsBody: '{google}対応デバイスからHome Assistantのデバイスを操作できます。',
+      features: '外出先からシステムにアクセスし、{google}で家を操作できます。',
+      voiceSub: '{short}サーバー経由のAssist用音声合成と音声認識',
+      sttInfo: 'Assistが音声コマンドを理解するために使います。{product}は音声を自宅の音声サービスに送ります。',
+      cloudhook: 'Home Assistantアプリを設定すると、Webhookが自動で登録されます。{product}では、' +
+        'これが自分の{short}サーバー上の固有の秘密URL（クラウドフック）になります。',
+      cloudhooks: 'Home Assistantアプリは接続したデバイスごとにこのWebhookを自動で作成します。{product}では' +
+        '{short}サーバー上のクラウドフックになり、スマートフォンがどこからでも位置情報やセンサー情報を家に送れます。',
+      otherHome: '別のHome Assistantがこの{product}アカウントでログインしています。1つのアカウントを同時に' +
+        '使えるのは1台のHome Assistantだけです。ここでログインすると、もう一方は{short}から切断され、その' +
+        'Home Assistantでもう一度ログインする必要があります。',
+      otherBackup: '続けると、サーバー上の{short}バックアップが置き換わることがあります。先に{short}アカウントページで' +
         'ダウンロードできます。',
     },
   };

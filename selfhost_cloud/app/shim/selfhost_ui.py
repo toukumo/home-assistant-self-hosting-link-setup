@@ -81,15 +81,15 @@ TEMPLATES = {
         "Manage it on the [{short} remote access page](/config/cloud/remote).\n\n"
         "{product} 서버를 통한 원격 접속이 준비됐습니다. "
         "[{short} 원격 접속 화면](/config/cloud/remote)에서 관리하세요.\n\n"
-        "{product} サーバー経由のリモートアクセスの準備ができました。"
-        "[{short} のリモートアクセス画面](/config/cloud/remote)で管理できます。"
+        "{product}サーバー経由のリモートアクセスの準備ができました。"
+        "[{short}のリモートアクセス画面](/config/cloud/remote)で管理できます。"
     ),
     "MESSAGE_REMOTE_SETUP": (
         "{product} could not create the remote access certificate. "
         "It tries again by itself and tells you when remote access is ready.\n\n"
         "{product}가 원격 접속 인증서를 만들지 못했습니다. "
         "스스로 다시 시도하고 원격 접속이 준비되면 알려 드립니다.\n\n"
-        "{product} はリモートアクセス用の証明書を作成できませんでした。"
+        "{product}はリモートアクセス用の証明書を作成できませんでした。"
         "自動で再試行し、準備ができたらお知らせします。"
     ),
     "MESSAGE_LOAD_CERTIFICATE_FAILURE": (
@@ -97,7 +97,7 @@ TEMPLATES = {
         "It creates a new one by itself and tells you when remote access is ready.\n\n"
         "{product}가 원격 접속 인증서를 읽지 못했습니다. "
         "스스로 새로 만들고 원격 접속이 준비되면 알려 드립니다.\n\n"
-        "{product} はリモートアクセス用の証明書を読み込めませんでした。"
+        "{product}はリモートアクセス用の証明書を読み込めませんでした。"
         "自動で作り直し、準備ができたらお知らせします。"
     ),
     # Imported by auth/cognito.py and iot_base.py before the shim runs, so these
@@ -108,17 +108,17 @@ TEMPLATES = {
         "[Sign in again](/config/cloud) with your {product} account.\n\n"
         "{product} 서버가 이 로그인을 더 이상 받지 않아(예: 비밀번호 변경, 모든 곳에서 로그아웃) "
         "Home Assistant가 로그아웃됐습니다. {product} 계정으로 [다시 로그인](/config/cloud)하세요.\n\n"
-        "{product} サーバーがこのログインを受け付けなくなったため(パスワード変更や"
-        "すべての場所からのログアウトなど)、Home Assistant はログアウトしました。"
-        "{product} アカウントで[もう一度ログイン](/config/cloud)してください。"
+        "{product}サーバーがこのログインを受け付けなくなったため（パスワード変更や"
+        "すべての場所からのログアウトなど）、Home Assistantはログアウトしました。"
+        "{product}アカウントで[もう一度ログイン](/config/cloud)してください。"
     ),
     "MESSAGE_EXPIRATION": (
         "Your {product} server reports that this account is not active. "
         "Ask your {short} server administrator, then check the [{short} account page](/config/cloud/account).\n\n"
         "{product} 서버가 이 계정이 활성 상태가 아니라고 알려 왔습니다. "
         "{short} 서버 관리자에게 문의한 뒤 [{short} 계정 화면](/config/cloud/account)을 확인하세요.\n\n"
-        "{product} サーバーから、このアカウントが有効でないと通知がありました。"
-        "{short} サーバーの管理者に問い合わせてから、[{short} のアカウント画面](/config/cloud/account)を確認してください。"
+        "{product}サーバーから、このアカウントが有効でないと通知がありました。"
+        "{short}サーバーの管理者に問い合わせてから、[{short}のアカウント画面](/config/cloud/account)を確認してください。"
     ),
 }
 NOTICES = {name: fill(text) for name, text in TEMPLATES.items()}
@@ -129,8 +129,8 @@ INSECURE_TEMPLATE = (
     "as insecure. Update Home Assistant; if this notice stays, ask your {short} server administrator.\n\n"
     "{product} 서버가 이 Home Assistant를 안전하지 않다고 표시해 원격 접속이 꺼졌습니다. "
     "Home Assistant를 업데이트하고, 알림이 계속되면 {short} 서버 관리자에게 문의하세요.\n\n"
-    "{product} サーバーがこの Home Assistant を安全でないと判断したため、リモートアクセスを止めました。"
-    "Home Assistant を更新し、この通知が続く場合は {short} サーバーの管理者に問い合わせてください。"
+    "{product}サーバーがこのHome Assistantを安全でないと判断したため、リモートアクセスを止めました。"
+    "Home Assistantを更新し、この通知が続く場合は{short}サーバーの管理者に問い合わせてください。"
 )
 INSECURE = fill(INSECURE_TEMPLATE)
 # Titles hass-nabucasa gives its notifications.

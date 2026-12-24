@@ -44,7 +44,7 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.13.0"
+SHIM_VERSION = "1.13.1"
 SERVER_CHECK_SECONDS = 3600
 # {short}/{product} follow the running Core (selfhost_ui.names); the app's name stays literal.
 NOT_STARTED = (
@@ -53,8 +53,8 @@ NOT_STARTED = (
     "(code: {code})\n\n"
     "로그인을 보호하려고 {short}를 시작하지 않았습니다. "
     "Self-hosted Link 앱을 열고 복구를 누르세요.\n\n"
-    "ログインを守るため {short} を起動しませんでした。"
-    "Self-hosted Link アプリを開いて修復を押してください。"
+    "ログインを守るため{short}を起動しませんでした。"
+    "Self-hosted Linkアプリを開いて修復を押してください。"
 )
 VOICE_OFF = (
     "{short} speech for your own voice services is off because Home Assistant changed. "
@@ -62,8 +62,8 @@ VOICE_OFF = (
     "(code: {code})\n\n"
     "Home Assistant가 바뀌어 집 음성 서비스로 가는 {short} 음성을 껐습니다. "
     "원격 접속과 로그인은 그대로입니다. Self-hosted Link 앱을 업데이트하세요.\n\n"
-    "Home Assistant が変わったため、自宅の音声サービスへの {short} 音声を止めました。"
-    "リモートアクセスとログインはそのままです。Self-hosted Link アプリを更新してください。"
+    "Home Assistantが変わったため、自宅の音声サービスへの{short}音声を止めました。"
+    "リモートアクセスとログインはそのままです。Self-hosted Linkアプリを更新してください。"
 )
 
 
