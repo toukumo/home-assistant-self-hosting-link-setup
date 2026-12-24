@@ -19,7 +19,7 @@ LANGUAGES = ("en", "ko", "ja")
 FILE = Path(__file__).with_name("changes.json")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 HEADING = {"en": "What's new in this version:", "ko": "이번 버전에서 바뀐 점:",
-           "ja": "このバージョンの変更点:"}
+           "ja": "このバージョンの変更点："}
 LABEL = {"en": "English", "ko": "한국어", "ja": "日本語"}
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.19.1
+
+**English**
+
+- Japanese texts no longer have spaces between Latin and Japanese characters, and use Japanese punctuation.
+
+**한국어**
+
+- 일본어 화면과 알림에서 영문과 일본어 사이의 잘못된 띄어쓰기를 없애고 문장 부호를 일본어식으로 고쳤습니다.
+
+**日本語**
+
+- 日本語の画面と通知で、英数字と日本語の間の不要な空白をなくし、句読点や記号を日本語の表記に直しました。
+
 ## 1.19.0
 
 **English**
@@ -16,8 +30,8 @@
 
 **日本語**
 
-- セキュリティと安定性の修正: サーバーやネットワークが一時的に切れても Home Assistant が Link からサインアウトされず、壊れた復旧キーは自動で作り直されます。
-- 設定の確認に失敗したとき、Home Assistant を何度も再起動せず、間隔を広げて再確認します。すぐに再確認するには「修復」を押してください。
+- セキュリティと安定性の修正：サーバーやネットワークが一時的に切れてもHome AssistantがLinkからサインアウトされず、壊れた復旧キーは自動で作り直されます。
+- 設定の確認に失敗したとき、Home Assistantを何度も再起動せず、間隔を広げて再確認します。すぐに再確認するには「修復」を押してください。
 - アプリの画面と状態は管理者だけが開けます。
 
 ## 1.18.0
@@ -32,7 +46,7 @@
 
 **日本語**
 
-- 各バージョンの変更点を英語・韓国語・日本語で表示します。Home Assistant の更新画面、このアプリの画面、アプリ更新後の通知(Home Assistant の言語)で確認できます。
+- 各バージョンの変更点を英語・韓国語・日本語で表示します。Home Assistantの更新画面、このアプリの画面、アプリ更新後の通知（Home Assistantの言語）で確認できます。
 
 ## 1.17.0
 
@@ -48,8 +62,8 @@
 
 **日本語**
 
-- 2026.12 より前の Home Assistant ではアプリと Home Assistant の画面に「Cloud」(Self-hosted Cloud、Home Assistant Cloud)、2026.12 からは「Link」と表示します。
-- アプリの画面とアカウントページが Home Assistant のライト・ダークテーマに合わせて表示されます。
+- 2026.12より前のHome AssistantではアプリとHome Assistantの画面に「Cloud」（Self-hosted Cloud、Home Assistant Cloud）、2026.12からは「Link」と表示します。
+- アプリの画面とアカウントページがHome Assistantのライト・ダークテーマに合わせて表示されます。
 
 ## 1.16.1
 
@@ -65,8 +79,8 @@
 
 **日本語**
 
-- Basic voice は Home Assistant の再起動が終わってから使用言語を読み取り、毎日確認し直します。
-- Piper で日本語を有効にする必要があるときは画面でお知らせします。
+- Basic voiceはHome Assistantの再起動が終わってから使用言語を読み取り、毎日確認し直します。
+- Piperで日本語を有効にする必要があるときは画面でお知らせします。
 
 ## 1.16.0
 
@@ -80,4 +94,4 @@
 
 **日本語**
 
-- Basic voice: 音声サービスが未設定なら公式の Whisper・Piper アプリをインストールして接続し、Link の音声が常に使えるようにします。
+- Basic voice：音声サービスが未設定なら公式のWhisper・Piperアプリをインストールして接続し、Linkの音声が常に使えるようにします。

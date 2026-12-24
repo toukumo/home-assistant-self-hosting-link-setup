@@ -51,10 +51,10 @@ HELD = (
     "멈춥니다. 다른 것은 바뀌지 않고 Home Assistant는 {installed}로 계속 동작하며 그대로 써도 됩니다. "
     "나중에 새 Self-hosted Link 앱이 이 버전을 지원하면 업데이트가 저절로 다시 표시됩니다. 그 릴리스의 다른 수정도 함께 보류됩니다. 그래도 설치하려면 "
     "설정 > 업데이트에서 건너뛴 업데이트를 표시해 설치하세요.",
-    "Home Assistant {version} の更新を保留しました。このバージョンでは %PRODUCT%(リモートアクセス・音声・"
-    "バックアップ)が止まります。ほかは何も変わらず、Home Assistant は {installed} のまま動作し、"
-    "そのまま使えます。後で新しい Self-hosted Link アプリがこのバージョンに対応すると、更新は自動で再表示されます。そのリリースの他の修正も保留されます。"
-    "それでもインストールする場合は、設定 > 更新 でスキップした更新を表示してインストールしてください。",
+    "Home Assistant {version}の更新を保留しました。このバージョンでは%PRODUCT%（リモートアクセス・音声・"
+    "バックアップ）が止まります。ほかは何も変わらず、Home Assistantは{installed}のまま動作し、"
+    "そのまま使えます。後で新しいSelf-hosted Linkアプリがこのバージョンに対応すると、更新は自動で再表示されます。そのリリースの他の修正も保留されます。"
+    "それでもインストールする場合は、「設定→更新」でスキップした更新を表示してインストールしてください。",
 )
 NOT_HELD = (
     "Home Assistant {version} would stop %PRODUCT% (remote access, voice and backups), and the app "
@@ -65,10 +65,10 @@ NOT_HELD = (
     "못했습니다(자동 업데이트가 켜져 있거나 업데이트 항목을 찾지 못함). 설치하지 마세요. "
     "지금 버전으로 계속 동작합니다. 앱이 보류할 수 있도록 Home Assistant Core 자동 업데이트를 꺼 두세요. 나중에 새 "
     "Self-hosted Link 앱이 지원하면 이 알림은 저절로 사라집니다.",
-    "Home Assistant {version} では %PRODUCT%(リモートアクセス・音声・バックアップ)が止まりますが、"
-    "アプリは更新を保留できませんでした(自動更新がオン、または更新が見つからない)。インストールしないで"
-    "ください。今のバージョンで動作し続けます。アプリが保留できるよう Home Assistant Core の自動更新をオフにして"
-    "ください。後で新しい Self-hosted Link アプリが対応すると、この通知は自動で消えます。",
+    "Home Assistant {version}では%PRODUCT%（リモートアクセス・音声・バックアップ）が止まりますが、"
+    "アプリは更新を保留できませんでした（自動更新がオン、または更新が見つからない）。インストールしないで"
+    "ください。今のバージョンで動作し続けます。アプリが保留できるようHome Assistant Coreの自動更新をオフにして"
+    "ください。後で新しいSelf-hosted Linkアプリが対応すると、この通知は自動で消えます。",
 )
 UNVERIFIED = (
     "Home Assistant {version} is offered, but for more than a day the app could not check whether "
@@ -77,16 +77,16 @@ UNVERIFIED = (
     "Home Assistant {version} 업데이트가 나왔지만, 앱이 하루 넘게 이 버전에서 %PRODUCT%(원격 접속·음성·백업)가 "
     "계속 동작하는지 확인하지 못했습니다. 설치는 기다려 주세요. 앱은 계속 확인을 시도합니다. 확인 결과는 "
     "Self-hosted Link 앱 화면에서 볼 수 있습니다.",
-    "Home Assistant {version} の更新が出ていますが、アプリは 1 日以上、このバージョンで %PRODUCT%(リモートアクセス・"
-    "音声・バックアップ)が動作し続けるか確認できていません。インストールは待ってください。アプリは確認を続けます。"
-    "確認結果は Self-hosted Link アプリの画面で見られます。",
+    "Home Assistant {version}の更新が出ていますが、アプリは1日以上、このバージョンで%PRODUCT%（リモートアクセス・"
+    "音声・バックアップ）が動作し続けるか確認できていません。インストールは待ってください。アプリは確認を続けます。"
+    "確認結果はSelf-hosted Linkアプリの画面で見られます。",
 )
 BLOCKED_INSTALLED = (
     "Home Assistant {version} must not be used with %PRODUCT%. Install a newer version from "
     "Settings > Updates.",
     "Home Assistant {version}은 %PRODUCT%와 함께 쓰면 안 되는 버전입니다. 설정 > 업데이트에서 더 새 "
     "버전을 설치하세요.",
-    "Home Assistant {version} は %PRODUCT% と一緒に使えないバージョンです。設定 > 更新 から新しい"
+    "Home Assistant {version}は%PRODUCT%と一緒に使えないバージョンです。「設定→更新」から新しい"
     "バージョンをインストールしてください。",
 )
 
