@@ -1,7 +1,7 @@
-name: Self-hosted Cloud setup
-version: 0.1.12
+name: Self-hosted Link setup
+version: 0.1.13
 slug: selfhost_cloud_setup
-description: Install and recover the pinned self-hosted Cloud integration on a fresh HAOS
+description: Install and recover the pinned Self-hosted Link integration on a fresh HAOS
 arch:
   - amd64
   - aarch64

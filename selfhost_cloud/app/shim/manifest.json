@@ -1,6 +1,6 @@
 {
   "domain": "cloud",
-  "name": "Home Assistant Cloud",
+  "name": "Home Assistant Link",
   "after_dependencies": [
     "alexa",
     "assist_pipeline",
@@ -26,5 +26,5 @@
   ],
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.13.3"
+  "version": "1.13.4"
 }

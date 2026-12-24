@@ -44,7 +44,7 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.13.3"
+SHIM_VERSION = "1.13.4"
 SERVER_CHECK_SECONDS = 3600
 # English, Korean and Japanese; the notice shows the one Home Assistant is set to (_notice).
 # {short}/{product} follow the running Core (selfhost_ui.names); the app's name stays literal.
@@ -127,7 +127,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     try:
         started = await _builtin.async_setup(hass, config)
     except Exception as err:  # noqa: BLE001 - a Core change; tell the app, keep Core up
-        _LOGGER.exception("Built-in Home Assistant Cloud setup failed")
+        _LOGGER.exception("Built-in Home Assistant %s setup failed", _named("{short}"))
         await _status(hass, "builtin_setup_failed", type(err).__name__, restart)
         return False
     if not started:
@@ -262,7 +262,7 @@ def _track_connection(hass: HomeAssistant) -> None:
             await hass.async_add_executor_job(
                 lambda: selfhost_guard.update_status(hass.config.config_dir, **collect()))
         except Exception as err:  # noqa: BLE001 - a missed beat shows as stale
-            _LOGGER.debug("Could not record Cloud connection state: %s", err)
+            _LOGGER.debug("Could not record %s connection state: %s", _named("{short}"), err)
 
     try:
         _builtin.async_listen_connection_change(hass, record)

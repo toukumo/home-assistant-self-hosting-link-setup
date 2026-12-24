@@ -30,7 +30,7 @@ def configuration(data):
     keys = []
     for key, _ in documents[0].value:
         if not isinstance(key, yaml.ScalarNode) or key.value in ('<<', 'cloud'):
-            raise ValueError('Existing Cloud or merged/complex root configuration is not supported')
+            raise ValueError('Existing Link (cloud:) or merged/complex root configuration is not supported')
         keys.append(key.value)
     if len(set(keys)) != len(keys): raise ValueError('Duplicate HA configuration key')
     return text
@@ -51,10 +51,10 @@ def install(config, package, candidate, expected_version):
     if expected_version not in KNOWN: raise ValueError('Unsupported HA Core version')
     if read_file(config / '.HA_VERSION', 128).decode('ascii').strip() != expected_version:
         raise ValueError('HA Core version does not match the tested candidate')
-    if cloud_state_exists(config):raise ValueError('Existing Cloud state detected')
+    if cloud_state_exists(config):raise ValueError('Existing Link state detected')
     for rel in ('custom_components/cloud', 'selfhost'):
         p = config / rel
-        if p.exists() or p.is_symlink(): raise ValueError('Existing Cloud state or destination detected')
+        if p.exists() or p.is_symlink(): raise ValueError('Existing Link state or destination detected')
     for rel in ('custom_components', '.storage'):
         p = config / rel
         if p.is_symlink() or (p.exists() and not p.is_dir()): raise ValueError('Unsafe configuration directory')
@@ -75,11 +75,11 @@ def install(config, package, candidate, expected_version):
         new = (text.rstrip() + '\n\n' + fragment).encode('utf-8')
         try:
             parsed = list(yaml.compose_all(new.decode('utf-8'), Loader=yaml.BaseLoader))
-        except yaml.YAMLError as e: raise ValueError('Cannot safely append Cloud configuration') from e
+        except yaml.YAMLError as e: raise ValueError('Cannot safely append Link configuration') from e
         if len(parsed) != 1 or not isinstance(parsed[0], yaml.MappingNode):
-            raise ValueError('Cannot safely append Cloud configuration')
+            raise ValueError('Cannot safely append Link configuration')
         keys = [k.value for k, _ in parsed[0].value if isinstance(k, yaml.ScalarNode)]
-        if keys.count('cloud') != 1: raise ValueError('Cannot safely append Cloud configuration')
+        if keys.count('cloud') != 1: raise ValueError('Cannot safely append Link configuration')
         # Publish a complete recovery record before any Cloud data. A failed
         # journal write stays private in staging and cannot strand an empty lock.
         journal = Path(tmp) / 'journal'

@@ -90,7 +90,7 @@ Once Link is signed in, Home Assistant fetches your Link server's recovery kit a
 
 ## Already using the older setup app?
 
-If Link was installed by the older "Self-hosted Cloud setup" app, this app shows **Move to this app**.
+If Link was installed by the older "Self-hosted Link setup" app (earlier name: Self-hosted Cloud setup), this app shows **Move to this app**.
 It keeps your Link login and `configuration.yaml`, keeps the older copy aside, and restarts Home Assistant once.
 If the older copy sends Link voice to your own speech services, those settings move too.
 **Undo move** puts the older copy back.

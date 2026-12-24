@@ -1,6 +1,18 @@
 {
   "versions": [
     {
+      "version": "1.19.4",
+      "en": [
+        "The last texts that still used the old name Cloud now say Link, and the older installer is now called Self-hosted Link setup."
+      ],
+      "ko": [
+        "옛 이름 Cloud가 남아 있던 문구를 Link로 바꾸고, 예전 설치 앱의 이름을 Self-hosted Link setup으로 바꿨습니다."
+      ],
+      "ja": [
+        "旧名Cloudが残っていた表記をLinkに直し、以前のインストール用アプリの名前をSelf-hosted Link setupに変えました。"
+      ]
+    },
+    {
       "version": "1.19.3",
       "en": [
         "Release notes and notifications now appear only in the language Home Assistant is set to, instead of three languages at once."

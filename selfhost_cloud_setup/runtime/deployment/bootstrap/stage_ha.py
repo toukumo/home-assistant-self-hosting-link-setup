@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage a new HA config directory from a reviewed Cloud candidate and setup package.
+"""Stage a new HA config directory from a reviewed Link candidate and setup package.
 
 Never merges into an existing HA config and never starts Home Assistant.
 """
@@ -86,7 +86,7 @@ def collect(candidate):
     if not {'manifest.json', '__init__.py', 'local_auth.py', 'provider_ui.py'} <= names:
         raise ValueError('Candidate is incomplete')
     manifest = parse_object(dict(entries)['manifest.json'])
-    if manifest.get('domain') != 'cloud': raise ValueError('Candidate is not the Cloud integration')
+    if manifest.get('domain') != 'cloud': raise ValueError('Candidate is not the Link (cloud) integration')
     digest = hashlib.sha256()
     for name, data in entries:
         digest.update(name.encode('utf-8') + b'\0' + len(data).to_bytes(8, 'big') + data)

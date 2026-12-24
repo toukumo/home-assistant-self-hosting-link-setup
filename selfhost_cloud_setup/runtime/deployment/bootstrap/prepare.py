@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare credentials and configuration for a new, separate Cloud installation.
+"""Prepare credentials and configuration for a new, separate Link installation.
 
 This does not install software, deploy services, or touch an existing HA instance.
 """
@@ -135,7 +135,7 @@ def prepare(output, api, remote, email, password, voice=None):
         ha = root / 'home-assistant'; ha.mkdir(mode=0o700)
         now = datetime.now(timezone.utc)
         ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'Self-hosted Cloud private CA')])
+        ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'Self-hosted Link private CA')])
         ca = (x509.CertificateBuilder().subject_name(ca_name).issuer_name(ca_name)
               .public_key(ca_key.public_key()).serial_number(x509.random_serial_number())
               .not_valid_before(now - timedelta(minutes=5)).not_valid_after(now + timedelta(days=3650))
@@ -194,7 +194,7 @@ def main():
     try:
         if not sys.stdin.isatty() or not sys.stderr.isatty():
             raise ValueError('A private interactive terminal is required for the password')
-        password = getpass.getpass('Cloud account password: ')
+        password = getpass.getpass('Link account password: ')
         if password != getpass.getpass('Confirm password: '):
             raise ValueError('Passwords do not match')
         path = prepare(args.output, args.api_host, args.remote_host, args.email, password)
