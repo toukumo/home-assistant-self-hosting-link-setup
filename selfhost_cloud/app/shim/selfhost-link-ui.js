@@ -69,11 +69,11 @@
       googleOn: '{google} linked',
       googleOff: 'Control your home with {google}',
       voiceHelper: 'Google and Home Assistant voice',
-      voiceBody: 'Talk to your home your way with Assist, and you can add {google}.',
+      voiceBody: 'Talk to your home your way with Assist. You can also add {google}.',
       manage: 'Manage account',
       openLink: 'Open your {short} account page (this link works once, for 60 seconds)',
       startTitle: 'Your home, through your own {short} server',
-      startLead: '{product} connects this Home Assistant to a {short} server that you or your administrator run: ' +
+      startLead: '{product} connects this Home Assistant to a {short} server that you or your administrator runs: ' +
         'remote access, voice, an off-site backup and {google}.',
       noAccount: 'No account yet? Your {product} server administrator creates it.',
       signInLead: 'Sign in with your {product} account.',
@@ -99,21 +99,21 @@
       account: '{product} 계정',
       logo: '{product}',
       subscription: '셀프 호스팅, 구독 필요 없음',
-      ready: '{product} 서버가 이 기능들을 제공합니다. 지금 설정하거나 언제든 나중에 다시 오세요.',
-      featuresIntro: '직접 운영하는 {product} 서버로 어디서든 집에 접속하고, 음성을 쓰고, 백업을 보관할 수 있습니다.',
+      ready: '{product} 서버가 이 기능들을 제공합니다. 지금 설정하거나 나중에 언제든 다시 설정하세요.',
+      featuresIntro: '직접 운영하는 {product} 서버로 어디서든 집에 접속하고, 음성을 쓰고, 백업을 보관하는 등 다양한 기능을 쓸 수 있습니다.',
       backupInfo: '암호화된 Home Assistant 백업을 {product} 서버에 보관할 수 있습니다.',
-      address: '{product} 주소로 접속할 수 있게 됩니다.',
+      address: '{product} 주소로 Home Assistant에 접속할 수 있게 됩니다.',
       noAccess: '{short} 서버에는 암호화된 백업만 저장됩니다. 암호화 키를 안전하게 보관하세요.',
       google: '{google}{eul} 쓰려면 Google Home 앱에서 추가 → Google Home과 호환을 누르고, {short} 서버 관리자가 ' +
         '만든 서비스(이름 앞에 "[test]"가 붙을 수 있음)를 골라 {product} 계정으로 로그인하세요.',
       googleOn: '{google} 연결됨',
       googleOff: '{google}{ro} 집 제어',
       voiceHelper: 'Google 및 Home Assistant 음성',
-      voiceBody: 'Assist로 원하는 방식으로 집과 대화하고, {google}도 추가할 수 있습니다.',
+      voiceBody: 'Assist를 통해 원하는 방식으로 집과 대화하고, {google}도 추가할 수 있습니다.',
       manage: '계정 관리',
       openLink: '{short} 계정 페이지 열기(이 링크는 60초 동안 한 번만 쓸 수 있음)',
       startTitle: '직접 운영하는 {short} 서버로 연결되는 집',
-      startLead: '{product}는 이 Home Assistant를 직접 또는 관리자가 운영하는 {short} 서버에 연결합니다. ' +
+      startLead: '{product}는 이 Home Assistant를 본인이나 관리자가 운영하는 {short} 서버에 연결합니다. ' +
         '원격 접속, 음성, 외부 백업, {google} 연동을 쓸 수 있습니다.',
       noAccount: '아직 계정이 없나요? 계정은 {product} 서버 관리자가 만듭니다.',
       signInLead: '{product} 계정으로 로그인하세요.',
@@ -129,38 +129,38 @@
       cloudhooks: 'Home Assistant 앱은 연결한 기기마다 이런 웹훅을 자동으로 만듭니다. {product}에서는 ' +
         '{short} 서버의 클라우드훅이 되어, 휴대전화가 어디서든 위치와 센서 정보를 집으로 보낼 수 있습니다.',
       otherHome: '다른 Home Assistant가 이 {product} 계정으로 로그인해 있습니다. 한 계정은 한 번에 ' +
-        'Home Assistant 하나만 쓸 수 있습니다. 여기서 로그인하면 다른 쪽은 {short} 연결이 끊기고, 그 Home Assistant에서 ' +
+        'Home Assistant 하나에서만 쓸 수 있습니다. 여기서 로그인하면 다른 쪽은 {short} 연결이 끊기고, 그 Home Assistant에서 ' +
         '다시 로그인해야 합니다.',
-      otherBackup: '계속하면 서버에 있는 {short} 백업이 바뀔 수 있습니다. 먼저 {short} 계정 페이지에서 내려받아 둘 수 있습니다.',
+      otherBackup: '계속하면 서버에 있는 {short} 백업을 덮어쓸 수 있습니다. 먼저 {short} 계정 페이지에서 내려받아 둘 수 있습니다.',
     },
     ja: {
       account: '{product}アカウント',
       logo: '{product}',
       subscription: 'セルフホスト（サブスクリプション不要）',
       ready: '{product}サーバーがこれらの機能を提供します。今すぐ設定するか、いつでも後から設定できます。',
-      featuresIntro: '自分の{product}サーバーで、どこからでも家にアクセスし、音声を使い、バックアップを保管できます。',
+      featuresIntro: '自分の{product}サーバーで、どこからでも家にアクセスしたり、音声を使ったり、バックアップを保管したりできます。',
       backupInfo: '暗号化されたHome Assistantのバックアップを{product}サーバーに保管できます。',
-      address: '{product}のアドレスで利用できるようになります。',
+      address: 'Home Assistantは{product}のアドレスで利用できるようになります。',
       noAccess: '{short}サーバーには暗号化されたバックアップだけが保存されます。暗号化キーは安全に保管してください。',
-      google: '{google}を使うには、Google Homeアプリで「追加」→「Google Homeと連携」を開き、{short}サーバーの' +
+      google: '{google}を使うには、Google Homeアプリで「追加→Google Homeと連携」を開き、{short}サーバーの' +
         '管理者が用意したサービス（名前の先頭に「[test]」が付くことがあります）を選んで、{product}アカウントでログインしてください。',
       googleOn: '{google}連携済み',
       googleOff: '{google}で家を操作',
       voiceHelper: 'GoogleとHome Assistantの音声',
-      voiceBody: 'Assistで好きな方法で家と話せます。{google}も追加できます。',
-      manage: 'アカウント管理',
+      voiceBody: 'Assistを使って、好きな方法で家と話せます。{google}も追加できます。',
+      manage: 'アカウントの管理',
       openLink: '{short}アカウントページを開く（このリンクは60秒間、一度だけ使えます）',
       startTitle: '自分の{short}サーバーでつながる家',
       startLead: '{product}は、このHome Assistantを自分または管理者が運用する{short}サーバーにつなぎます。' +
         'リモートアクセス、音声、オフサイトバックアップ、{google}が使えます。',
       noAccount: 'アカウントがまだない場合は、{product}サーバーの管理者が作成します。',
       signInLead: '{product}アカウントでログインしてください。',
-      googleTitle: 'かんたん{google}',
+      googleTitle: '{google}を簡単に',
       googleBody: 'Googleのスピーカーやディスプレイですべてのデバイスを操作できます。連携は自分の{short}サーバーを経由します。',
       remoteBody: '自分の{short}サーバー経由で、どこからでも安全に家にアクセスできます。',
       assistantsBody: '{google}対応デバイスからHome Assistantのデバイスを操作できます。',
       features: '外出先からシステムにアクセスし、{google}で家を操作できます。',
-      voiceSub: '{short}サーバー経由のAssist用音声合成と音声認識',
+      voiceSub: '{short}サーバー経由のAssist用テキスト読み上げと音声認識',
       sttInfo: 'Assistが音声コマンドを理解するために使います。{product}は音声を自宅の音声サービスに送ります。',
       cloudhook: 'Home Assistantアプリを設定すると、Webhookが自動で登録されます。{product}では、' +
         'これが自分の{short}サーバー上の固有の秘密URL（クラウドフック）になります。',

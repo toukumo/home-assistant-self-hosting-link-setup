@@ -117,7 +117,7 @@ TEMPLATES = {
         "Ask your {short} server administrator, then check the [{short} account page](/config/cloud/account).\n\n"
         "{product} 서버가 이 계정이 활성 상태가 아니라고 알려 왔습니다. "
         "{short} 서버 관리자에게 문의한 뒤 [{short} 계정 화면](/config/cloud/account)을 확인하세요.\n\n"
-        "{product}サーバーから、このアカウントが有効でないと通知がありました。"
+        "{product}サーバーから、このアカウントが有効でないという通知がありました。"
         "{short}サーバーの管理者に問い合わせてから、[{short}のアカウント画面](/config/cloud/account)を確認してください。"
     ),
 }

@@ -2,4 +2,4 @@ configuration:
   basic_voice:
     name: 基本音声
     # One line: a folded line break would show as a space in the middle of the Japanese text.
-    description: このHome Assistantに自分で運用する音声サービスがない場合、公式のWhisperとPiperアプリをインストールしてLink音声に使います（ディスク約0.7 GB、メモリ約0.5 GB、遅くて簡素な音声）。オフにすると使わなくなり、アプリはインストールされたまま残ります。
+    description: このHome Assistantに自分で運用する音声サービスがない場合、公式のWhisperとPiperアプリをインストールしてLink音声に使います（ディスク約3.8 GB、メモリ約0.5 GBを使用。処理は遅く、音声も簡素です）。オフにすると使わなくなり、アプリはインストールされたまま残ります。

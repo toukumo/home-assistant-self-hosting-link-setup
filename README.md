@@ -12,7 +12,7 @@ After Home Assistant restarts, sign in under Settings → Home Assistant Link (c
 Already using the older setup app or another self-hosted Cloud copy? Install **Self-hosted Link** and press
 **Move to this app**: your Link login and `configuration.yaml` stay, the older copy is kept aside, and **Undo move**
 puts it back. Local voice settings (your own Wyoming speech-to-text and text-to-speech) move too, and can be set,
-checked and changed later under **Voice services** in the app.
+checked and changed later under **Your own voice services (advanced)** in the app.
 
 ---
 
