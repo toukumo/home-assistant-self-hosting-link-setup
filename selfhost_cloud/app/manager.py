@@ -33,7 +33,7 @@ import yaml
 from basic_voice import BasicVoice
 import changes
 from connection import MANAGED_URIS, SERVER_FIELDS, Connection, local_voice, parse, validate
-from naming import era_of, named, product
+from naming import LANGUAGES, era_of, home_language, language, named, product
 
 OWN_MODULES = ("__init__.py", "selfhost_guard.py", "selfhost_login.py", "selfhost_portal.py", "selfhost_recovery.py", "selfhost_rules.py",
                "selfhost_ui.py", "selfhost_voice.py", "selfhost_voice_bridge.py")
@@ -1675,11 +1675,12 @@ class Manager:
             # en, ko, ja: Japanese puts no space between sentences.
             text = [base + gap + more for base, gap, more in zip(text, (" ", " ", ""), addition)]
         self._safe(self.supervisor.notify, product(era),
-                   "\n\n".join(text) + f"\n\n(code: {kind}{':' + reason if reason else ''})", NOTIFICATION_ID)
+                   text[LANGUAGES.index(home_language(self.supervisor))]
+                   + f"\n\n(code: {kind}{':' + reason if reason else ''})", NOTIFICATION_ID)
 
     def _announce_changes(self) -> None:
         """Once per app version (an update, or the first watch after setup): what changed, in
-        Home Assistant's language (all three when it is unknown). Tried again on a later pass
+        Home Assistant's language (English when it is unknown). Tried again on a later pass
         while Home Assistant does not answer."""
         state = self._load()
         if self.app_version == "dev" or state.get("announced_version") == self.app_version:
@@ -1697,7 +1698,7 @@ class Manager:
             era = self.era()
             try:
                 self.supervisor.notify(f"{product(era)} {self.app_version}",
-                                       changes.message(item, changes.language(config.get("language")), era),
+                                       changes.message(item, language(config.get("language")) or "en", era),
                                        CHANGES_NOTIFICATION_ID)
             except Exception:  # noqa: BLE001 - retried on the next pass
                 return

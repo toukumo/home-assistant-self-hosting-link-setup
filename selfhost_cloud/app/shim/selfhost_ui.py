@@ -6,7 +6,7 @@ Each returns warnings for the shim status instead of raising.
 - Notices: hass-nabucasa's remote access notifications say "Home Assistant
   Cloud" and send the owner to the Nabu Casa account portal, which has nothing
   to do with a self-hosted server. Their texts (hass_nabucasa.const) are
-  replaced, and Core's notification hook (CloudClient.user_message) rewrites
+  replaced (one language: the one Home Assistant is set to), and Core's notification hook (CloudClient.user_message) rewrites
   the title and any message that still links to the portal.
 - Frontend: selfhost-link-ui.js, next to this file, adjusts the Link screens
   (see that file). It is served from a static path whose name carries the
@@ -66,6 +66,22 @@ def fill(text: str, words: dict[str, str] | None = None, **extra: str) -> str:
     return PLACEHOLDER.sub(lambda match: values.get(match[1], match[0]), text)
 
 
+LANGUAGES = ("en", "ko", "ja")
+
+
+def language(hass) -> str:
+    """The language Home Assistant is set to: en, ko or ja (English for any other or unknown)."""
+    code = getattr(getattr(hass, "config", None), "language", None)
+    base = code.lower().replace("_", "-").split("-")[0] if isinstance(code, str) else ""
+    return base if base in LANGUAGES else "en"
+
+
+def one(text: str, lang: str, separator: str = "\n\n") -> str:
+    """One language of a text written as its English, Korean and Japanese parts, in that order."""
+    parts = text.split(separator)
+    return parts[LANGUAGES.index(lang)] if len(parts) == len(LANGUAGES) else text
+
+
 NAMES = names()
 TITLE = NAMES["product"]
 SCRIPT = "selfhost-link-ui.js"
@@ -121,7 +137,13 @@ TEMPLATES = {
         "{short}サーバーの管理者に問い合わせてから、[{short}のアカウント画面](/config/cloud/account)を確認してください。"
     ),
 }
-NOTICES = {name: fill(text) for name, text in TEMPLATES.items()}
+
+
+def notice(name: str, lang: str) -> str:
+    """One notice of TEMPLATES in this Core's words and one language."""
+    return fill(one(TEMPLATES[name], lang))
+
+
 # remote.py writes this one inline (identifier connect_remote_insecure).
 INSECURE_ID = "connect_remote_insecure"
 INSECURE_TEMPLATE = (
@@ -132,7 +154,6 @@ INSECURE_TEMPLATE = (
     "{product}サーバーがこのHome Assistantを安全でないと判断したため、リモートアクセスを止めました。"
     "Home Assistantを更新し、この通知が続く場合は{short}サーバーの管理者に問い合わせてください。"
 )
-INSECURE = fill(INSECURE_TEMPLATE)
 # Titles hass-nabucasa gives its notifications.
 OLD_TITLES = ("Home Assistant Cloud", "Home Assistant Link")
 
@@ -148,17 +169,19 @@ def install_notices(hass) -> list[str]:
         warnings.append("notice_texts_unavailable:import")
     if const is not None:
         missing = []
-        for name, text in NOTICES.items():
-            # Our own text in either era's words (set before a Core update) is ours too.
+        lang = language(hass)
+        for name, template in TEMPLATES.items():
+            # Our own text in either era's words (set before a Core update) and any language is ours too.
             for version in ("2026.11", "2026.12"):
-                known[fill(TEMPLATES[name], names(version)).strip()] = text
+                for own in (template, *(one(template, code) for code in LANGUAGES)):
+                    known[fill(own, names(version)).strip()] = name
             value = getattr(const, name, None)
             if not isinstance(value, str):
                 missing.append(name)
                 continue
-            known[value.strip()] = text
+            known[value.strip()] = name
             try:
-                setattr(const, name, text)
+                setattr(const, name, notice(name, lang))
             except Exception:  # noqa: BLE001 - the hook below still rewrites it
                 missing.append(name)
         if missing:
@@ -171,15 +194,18 @@ def install_notices(hass) -> list[str]:
     return warnings
 
 
-def rewrite(identifier, title, message, known: dict[str, str] | None = None):
-    """The title and message Self-hosted Link shows for one notification."""
+def rewrite(identifier, title, message, known: dict[str, str] | None = None, lang: str = "en"):
+    """The title and message Self-hosted Link shows for one notification.
+
+    known maps the texts of a notice (the SDK's and ours) to its name in TEMPLATES.
+    """
     if isinstance(title, str) and title.startswith(OLD_TITLES):
         title = TITLE
     if isinstance(message, str):
         if identifier == INSECURE_ID:
-            message = INSECURE
+            message = fill(one(INSECURE_TEMPLATE, lang))
         elif known and message.strip() in known:
-            message = known[message.strip()]
+            message = notice(known[message.strip()], lang)
         elif PORTAL in message:
             # An unknown notice that points at the Nabu Casa portal: keep the text, drop the link.
             message = PORTAL_LINK.sub(r"\1", message)
@@ -198,7 +224,7 @@ def _hook(hass, known: dict[str, str]) -> None:
 
     def user_message(identifier, title, message, *args, **kwargs):
         try:
-            title, message = rewrite(identifier, title, message, known)
+            title, message = rewrite(identifier, title, message, known, language(hass))
         except Exception:  # noqa: BLE001 - show Core's own text rather than nothing
             pass
         return original(identifier, title, message, *args, **kwargs)

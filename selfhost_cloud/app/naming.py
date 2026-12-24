@@ -28,6 +28,26 @@ def era_of(version) -> str | None:
     return "cloud" if (int(match[1]), int(match[2])) < RENAMED else "link"
 
 
+LANGUAGES = ("en", "ko", "ja")
+
+
+def language(code) -> str | None:
+    """en, ko or ja for a Home Assistant language code; None when unknown."""
+    if not isinstance(code, str) or not code:
+        return None
+    base = code.lower().replace("_", "-").split("-")[0]
+    return base if base in LANGUAGES else "en"
+
+
+def home_language(supervisor) -> str:
+    """The language Home Assistant is set to; English when it does not say."""
+    try:
+        config = supervisor.core_config()
+    except Exception:  # noqa: BLE001 - only the wording depends on it
+        config = None
+    return language(config.get("language") if isinstance(config, dict) else None) or "en"
+
+
 def names(era: str | None, language: int = 0) -> dict[str, str]:
     """The words for the placeholders; language indexes (en, ko, ja)."""
     if era == "cloud":

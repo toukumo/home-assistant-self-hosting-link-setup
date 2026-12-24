@@ -1,6 +1,18 @@
 {
   "versions": [
     {
+      "version": "1.19.3",
+      "en": [
+        "Release notes and notifications now appear only in the language Home Assistant is set to, instead of three languages at once."
+      ],
+      "ko": [
+        "변경 사항과 알림을 세 언어로 한꺼번에 보여 주지 않고 Home Assistant의 언어로만 보여 줍니다."
+      ],
+      "ja": [
+        "変更点と通知を3つの言語で同時に表示せず、Home Assistantの言語だけで表示します。"
+      ]
+    },
+    {
       "version": "1.19.2",
       "en": [
         "All texts were proofread in English, Korean and Japanese: menu names now match Home Assistant, and wrong or unnatural wording was corrected.",

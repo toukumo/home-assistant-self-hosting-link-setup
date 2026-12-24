@@ -44,26 +44,27 @@ NOTIFICATION_ID = "selfhost_cloud_shim"
 VOICE_NOTIFICATION_ID = "selfhost_cloud_voice"
 # Same as selfhost_guard.SHIM_VERSION (a test keeps them equal); used only
 # when selfhost_guard itself cannot be imported.
-SHIM_VERSION = "1.13.2"
+SHIM_VERSION = "1.13.3"
 SERVER_CHECK_SECONDS = 3600
+# English, Korean and Japanese; the notice shows the one Home Assistant is set to (_notice).
 # {short}/{product} follow the running Core (selfhost_ui.names); the app's name stays literal.
 NOT_STARTED = (
     "{short} was not started, to keep your login safe. "
     "Open the Self-hosted Link app and press Repair. "
     "(code: {code})\n\n"
     "로그인을 보호하려고 {short}를 시작하지 않았습니다. "
-    "Self-hosted Link 앱을 열고 복구를 누르세요.\n\n"
+    "Self-hosted Link 앱을 열고 복구를 누르세요. (code: {code})\n\n"
     "ログインを守るため{short}を起動しませんでした。"
-    "Self-hosted Linkアプリを開いて「修復」を押してください。"
+    "Self-hosted Linkアプリを開いて「修復」を押してください。（code: {code}）"
 )
 VOICE_OFF = (
     "{short} speech through your own voice services is off because Home Assistant changed. "
     "Remote access and login keep working. Update the Self-hosted Link app. "
     "(code: {code})\n\n"
     "Home Assistant가 바뀌어 직접 운영하는 음성 서비스를 쓰는 {short} 음성을 껐습니다. "
-    "원격 접속과 로그인은 그대로 동작합니다. Self-hosted Link 앱을 업데이트하세요.\n\n"
+    "원격 접속과 로그인은 그대로 동작합니다. Self-hosted Link 앱을 업데이트하세요. (code: {code})\n\n"
     "Home Assistantが変わったため、自宅の音声サービスを使う{short}音声をオフにしました。"
-    "リモートアクセスとログインは引き続き使えます。Self-hosted Linkアプリを更新してください。"
+    "リモートアクセスとログインは引き続き使えます。Self-hosted Linkアプリを更新してください。（code: {code}）"
 )
 
 
@@ -83,6 +84,17 @@ def _named(text: str, **extra: str) -> str:
         for key, value in values.items():
             text = text.replace("{" + key + "}", value)
         return text
+
+
+def _notice(hass: HomeAssistant, text: str, **extra: str) -> str:
+    """text in the language Home Assistant is set to, with this Core's names; never raises."""
+    try:
+        from . import selfhost_ui  # noqa: PLC0415
+
+        text = selfhost_ui.one(text, selfhost_ui.language(hass))
+    except Exception:  # noqa: BLE001 - English
+        text = text.split("\n\n")[0]
+    return _named(text, **extra)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -106,7 +118,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             return False
         persistent_notification.async_create(
             hass,
-            _named(NOT_STARTED, code=str(reason)),
+            _notice(hass, NOT_STARTED, code=str(reason)),
             title=_named("{product}"),
             notification_id=NOTIFICATION_ID,
         )
@@ -137,7 +149,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         # Sign-up answers "accounts are created by your administrator" (optional).
         from . import selfhost_login  # noqa: PLC0415
 
-        warnings.extend(selfhost_login.install_account_errors())
+        warnings.extend(selfhost_login.install_account_errors(hass))
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("Self-hosted Link sign-up message is off: %s", err)
         warnings.append("account_errors_unavailable")
@@ -196,7 +208,7 @@ async def _voice_notice(hass: HomeAssistant, voice: str) -> None:
         return  # the app notifies with the right advice
     persistent_notification.async_create(
         hass,
-        _named(VOICE_OFF, code=voice),
+        _notice(hass, VOICE_OFF, code=voice),
         title=_named("{product}"),
         notification_id=VOICE_NOTIFICATION_ID,
     )

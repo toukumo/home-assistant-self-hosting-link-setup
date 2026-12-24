@@ -13,9 +13,8 @@ import json
 from pathlib import Path
 import re
 
-from naming import fill
+from naming import LANGUAGES, fill
 
-LANGUAGES = ("en", "ko", "ja")
 FILE = Path(__file__).with_name("changes.json")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 HEADING = {"en": "What's new in this version:", "ko": "이번 버전에서 바뀐 점:",
@@ -71,24 +70,13 @@ def entry(version: str, path: Path = FILE) -> dict | None:
     return next((item for item in entries if item["version"] == version), None)
 
 
-def language(code) -> str | None:
-    """en, ko or ja for a Home Assistant language code; None when unknown."""
-    if not isinstance(code, str) or not code:
-        return None
-    base = code.lower().replace("_", "-").split("-")[0]
-    return base if base in LANGUAGES else "en"
-
-
 def lines(item: dict, lang: str, era: str | None) -> list:
     return [fill(text, era, LANGUAGES.index(lang)) for text in item[lang]]
 
 
-def message(item: dict, lang: str | None, era: str | None) -> str:
-    """Notification text: one language, or all three when it is unknown."""
-    parts = []
-    for code in ([lang] if lang else LANGUAGES):
-        parts.append(HEADING[code] + "\n" + "\n".join("- " + text for text in lines(item, code, era)))
-    return "\n\n".join(parts)
+def message(item: dict, lang: str, era: str | None) -> str:
+    """Notification text in one language."""
+    return HEADING[lang] + "\n" + "\n".join("- " + text for text in lines(item, lang, era))
 
 
 def page(item: dict | None) -> dict | None:
@@ -99,7 +87,11 @@ def page(item: dict | None) -> dict | None:
 
 
 def markdown(entries: list, limit: int = 10) -> str:
-    """CHANGELOG.md for Home Assistant's update window, all three languages per version."""
+    """CHANGELOG.md for Home Assistant's update window, all three languages per version.
+
+    Supervisor has one changelog for everyone. selfhost-link-ui.js (shim 1.13.3) finds the
+    LABEL lines and the version headings and shows only the owner's language, so keep both.
+    """
     out = ["# Changelog", ""]
     for item in entries[:limit]:
         out += [f"## {item['version']}", ""]

@@ -32,6 +32,9 @@
 //   before 2026.12 (as Home Assistant's own screens do) and Link from 2026.12.
 //   The account and reset pages open with a #theme=…&name=… hint so they
 //   match Home Assistant's dark mode and wording.
+// - Release notes (shim 1.13.3): Supervisor keeps one changelog for everyone, so
+//   the app's holds English, Korean and Japanese. The update window and the
+//   app's Changelog dialog show only the language Home Assistant is shown in.
 //
 // Rules: never throw into Home Assistant, never evaluate code, no network use
 // except two Home Assistant websocket commands through hass.callWS:
@@ -719,6 +722,47 @@
     }
   }
 
+  // The language lines changes.py writes under each "## version" heading.
+  const NOTES = {en: '**English**', ko: '**한국어**', ja: '**日本語**'};
+
+  // The app's changelog in one language; any other text comes back as it is.
+  function oneLanguage(text, language) {
+    if (typeof text !== 'string') return text;
+    const lines = text.split('\n');
+    const label = line => Object.keys(NOTES).find(code => NOTES[code] === line.trim());
+    const found = new Set(lines.map(label));
+    if (!Object.keys(NOTES).every(code => found.has(code))) return text;
+    let keep = true;
+    return lines.filter(line => {
+      const code = label(line);
+      if (code) keep = code === language;
+      else if (/^#+ /.test(line)) keep = true;
+      return keep && !code;
+    }).join('\n');
+  }
+
+  // Before ha-markdown renders, so all languages never show even for a moment.
+  function releaseNotes() {
+    customElements.whenDefined('ha-markdown').then(() => {
+      const component = customElements.get('ha-markdown');
+      if (!component || Object.prototype.hasOwnProperty.call(component.prototype, INSTALLED)) return;
+      const original = component.prototype.willUpdate;
+      component.prototype.willUpdate = function willUpdate(changed) {
+        try {
+          const hass = document.querySelector('home-assistant')?.hass;
+          const language = String(hass?.language || 'en').split('-')[0];
+          const text = oneLanguage(this.content, NOTES[language] ? language : 'en');
+          if (text !== this.content) this.content = text;
+        } catch (err) {
+          // Fail open: the whole text stays.
+        }
+        return original?.call(this, changed);
+      };
+      Object.defineProperty(component.prototype, INSTALLED, {value: true});
+      existing('ha-markdown', element => element.requestUpdate?.());
+    }).catch(() => {});
+  }
+
   function inScope() {
     return location.pathname.startsWith('/config');
   }
@@ -786,6 +830,7 @@
     adapt('cloud-tts-pref', voicePrefs);
     adapt('dialog-cloud-already-connected', alreadyConnected);
     adapt('ha-config-navigation-list', dashboardList);
+    releaseNotes();
   } catch (err) {
     // Fail open.
   }
