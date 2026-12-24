@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Recover a fresh installation without deleting code, config or Cloud state.
+"""Recover a fresh installation without deleting code, config or Link state.
 
-Requires stopped Core and exclusive access. Refuses changed files or Cloud
+Requires stopped Core and exclusive access. Refuses changed files or Link
 login state; preserves installed directories inside the original journal.
 """
 import argparse
@@ -25,7 +25,7 @@ def recover(config):
     if (config/'custom_components').is_symlink():raise ValueError('Unsafe component directory')
     lock = config / '.selfhost-fresh-install-lock'
     if lock.is_symlink() or not lock.is_dir(): raise ValueError('Installation recovery record unavailable')
-    if cloud_state_exists(config):raise ValueError('Cloud state exists; preserve it for reviewed recovery')
+    if cloud_state_exists(config):raise ValueError('Link state exists; preserve it for reviewed recovery')
     if (lock/'RECOVERED.txt').exists(): raise ValueError('Installation has already been recovered')
     original = read_file(lock/'configuration.yaml.original')
     journal = parse_object(read_file(lock/'installation.json', 128*1024))

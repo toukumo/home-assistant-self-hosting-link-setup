@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.19.4
+
+**English**
+
+- The last texts that still used the old name Cloud now say Link, and the older installer is now called Self-hosted Link setup.
+
+**한국어**
+
+- 옛 이름 Cloud가 남아 있던 문구를 Link로 바꾸고, 예전 설치 앱의 이름을 Self-hosted Link setup으로 바꿨습니다.
+
+**日本語**
+
+- 旧名Cloudが残っていた表記をLinkに直し、以前のインストール用アプリの名前をSelf-hosted Link setupに変えました。
+
 ## 1.19.3
 
 **English**
