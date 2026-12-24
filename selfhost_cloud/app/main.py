@@ -285,12 +285,18 @@ load();
 </script></html>"""
 
 
+# For the small pages below: English, or the one language Home Assistant is shown in.
+ONE_LANGUAGE = """<script>let l='';try{l=window.parent.document.querySelector('home-assistant').hass.language||''}catch(_){}
+l=(l||navigator.language||'en').slice(0,2);
+if(l==='ko'||l==='ja')for(const p of document.querySelectorAll('p'))p.hidden=p.lang!==l</script>"""
+
 # Shown instead of the page while the admin check cannot read Home Assistant's
 # users (Core starting): no token, and it loads the page again by itself.
 CHECKING_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5">
 <title>Self-hosted Link</title><style>body{font-family:system-ui,sans-serif;margin:2em}</style></head>
-<body><p><span lang="en">Checking…</span> · <span lang="ko">확인 중…</span> · <span lang="ja">確認中…</span></p></body></html>"""
+<body><p lang="en">Checking…</p><p lang="ko" hidden>확인 중…</p><p lang="ja" hidden>確認中…</p>
+""" + ONE_LANGUAGE + "</body></html>"
 
 
 # Shown when someone who is not an administrator opens the page by its address.
@@ -298,8 +304,9 @@ ADMIN_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Self-hosted Link</title><style>body{font-family:system-ui,sans-serif;margin:2em}</style></head>
 <body><p lang="en">Only a Home Assistant administrator can open this page.</p>
-<p lang="ko">Home Assistant 관리자만 이 화면을 열 수 있습니다.</p>
-<p lang="ja">この画面を開けるのはHome Assistantの管理者だけです。</p></body></html>"""
+<p lang="ko" hidden>Home Assistant 관리자만 이 화면을 열 수 있습니다.</p>
+<p lang="ja" hidden>この画面を開けるのはHome Assistantの管理者だけです。</p>
+""" + ONE_LANGUAGE + "</body></html>"
 
 
 def render_page(token: str, era: str | None, news: dict | None = None) -> str:

@@ -23,7 +23,7 @@ import time
 import urllib.request
 import zipfile
 
-from naming import era_of, fill, product
+from naming import LANGUAGES, era_of, fill, home_language, product
 import sdk_check
 
 LOG = logging.getLogger("selfhost.gate")
@@ -256,8 +256,8 @@ class Gate:
         if state.get("notified") == key:
             return
         try:
-            self.supervisor.notify(product(era), "\n\n".join(
-                fill(part.format(**values), era, language) for language, part in enumerate(text)), NOTIFICATION_ID)
+            index = LANGUAGES.index(home_language(self.supervisor))
+            self.supervisor.notify(product(era), fill(text[index].format(**values), era, index), NOTIFICATION_ID)
             state["notified"] = key
         except Exception:  # noqa: BLE001 - best effort
             pass

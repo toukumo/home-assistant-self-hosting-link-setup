@@ -35,7 +35,7 @@ Sign-up (shim 1.10.0): accounts are made by the server administrator, so
 register (Core's "Start free trial", register_auto_login) and the confirmation
 mail resend raise ACCOUNTS_CODE. install_account_errors() teaches
 hass_nabucasa and Core's Link views that code once Link has started, so Home
-Assistant shows ACCOUNTS_MESSAGE (HTTP 400) instead of "Unexpected error". It
+Assistant shows accounts_message() (HTTP 400) instead of "Unexpected error". It
 is not a login error: nothing is signed out and no auto-login starts. Without
 the hook (a changed Core) the same call is still an unknown error, as before.
 """
@@ -132,11 +132,16 @@ ACCOUNTS_TEMPLATE = ("Accounts are created by your {product} server administrato
                      "계정은 {product} 서버 관리자가 만듭니다. / "
                      "アカウントは{product}サーバーの管理者が作成します。")
 try:  # The product name follows the running Core (Self-hosted Cloud before 2026.12).
-    from .selfhost_ui import fill as _fill
-
-    ACCOUNTS_MESSAGE = _fill(ACCOUNTS_TEMPLATE)
+    from .selfhost_ui import fill as _fill, language as _language, one as _one
 except Exception:  # noqa: BLE001 - the wording module is optional
-    ACCOUNTS_MESSAGE = ACCOUNTS_TEMPLATE.format(product="Self-hosted Link")
+    _fill = _language = _one = None
+
+
+def accounts_message(hass=None) -> str:
+    """The sign-up answer in the language Home Assistant is set to (English without hass)."""
+    if _fill is None:
+        return ACCOUNTS_TEMPLATE.split(" / ")[0].format(product="Self-hosted Link")
+    return _fill(_one(ACCOUNTS_TEMPLATE, _language(hass), " / "))
 
 
 def _unsupported(*_args, **_kwargs):
@@ -144,11 +149,11 @@ def _unsupported(*_args, **_kwargs):
 
 
 def _accounts_by_administrator(*_args, **_kwargs):
-    raise error(ACCOUNTS_CODE, ACCOUNTS_MESSAGE)
+    raise error(ACCOUNTS_CODE, accounts_message())
 
 
-def install_account_errors() -> list[str]:
-    """Show ACCOUNTS_MESSAGE for sign-up calls; returns warnings, never raises.
+def install_account_errors(hass=None) -> list[str]:
+    """Show accounts_message() for sign-up calls; returns warnings, never raises.
 
     Adds one error class (a hass_nabucasa UnknownError, so every caller that
     handles unknown errors still does) to the SDK's AWS code table and to
@@ -168,7 +173,8 @@ def install_account_errors() -> list[str]:
         if known not in views:
             from http import HTTPStatus  # noqa: PLC0415
 
-            views[known] = (HTTPStatus.BAD_REQUEST, ACCOUNTS_MESSAGE)
+            # Core calls a non-text answer with the error, so a language change applies at once.
+            views[known] = (HTTPStatus.BAD_REQUEST, lambda _err: accounts_message(hass))
     except Exception as err:  # noqa: BLE001 - sign-up stays an unknown error
         return ["account_errors_unavailable:" + type(err).__name__]
     return []

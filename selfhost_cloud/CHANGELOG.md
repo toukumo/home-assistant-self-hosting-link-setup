@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.19.3
+
+**English**
+
+- Release notes and notifications now appear only in the language Home Assistant is set to, instead of three languages at once.
+
+**한국어**
+
+- 변경 사항과 알림을 세 언어로 한꺼번에 보여 주지 않고 Home Assistant의 언어로만 보여 줍니다.
+
+**日本語**
+
+- 変更点と通知を3つの言語で同時に表示せず、Home Assistantの言語だけで表示します。
+
 ## 1.19.2
 
 **English**
