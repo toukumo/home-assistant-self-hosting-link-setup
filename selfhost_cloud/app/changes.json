@@ -1,6 +1,18 @@
 {
   "versions": [
     {
+      "version": "1.20.0",
+      "en": [
+        "The app's page has a new look: the current state at the top, and account, connection and voice on separate cards."
+      ],
+      "ko": [
+        "앱 화면을 새로 디자인했습니다. 맨 위에 현재 상태를 보여 주고, 계정, 연결, 음성을 카드로 나눴습니다."
+      ],
+      "ja": [
+        "アプリの画面を新しいデザインにしました。一番上に現在の状態を表示し、アカウント、接続、音声をカードに分けました。"
+      ]
+    },
+    {
       "version": "1.19.4",
       "en": [
         "The last texts that still used the old name Cloud now say Link, and the older installer is now called Self-hosted Link setup."

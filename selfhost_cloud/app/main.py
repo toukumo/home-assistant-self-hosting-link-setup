@@ -36,25 +36,53 @@ LOG = logging.getLogger("selfhost_cloud")
 # (see naming.py); the script fills them from ERA_JSON, which the server replaces.
 PAGE = """<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Self-hosted Link</title><style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--card:light-dark(#fff,#1c1c1c);--field:light-dark(#fff,#2a2a2a);--fg:light-dark(#212121,#e1e1e1);--muted:light-dark(#5f5f5f,#a5a5a5);--accent:light-dark(#006594,#7fd3ff);--on-accent:light-dark(#fff,#12212a);--line:light-dark(#c8c8c8,#555);--error:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#111);--card:light-dark(#fff,#1c1c1c);--field:light-dark(#f1f3f4,#282828);--fg:light-dark(#212121,#e1e1e1);--muted:light-dark(#5f6368,#a5a5a5);--accent:light-dark(#006594,#7fd3ff);--on-accent:light-dark(#fff,#12212a);--line:light-dark(#e0e0e0,#383838);--error:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2e7d32,#81c784);--warn:light-dark(#a85b00,#ffb74d)}
 :root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
-body{font:16px/1.5 system-ui;max-width:40rem;margin:0 auto;padding:16px;overflow-wrap:anywhere;background:var(--bg);color:var(--fg)}
-section{margin-block:20px;padding-block-start:12px;border-block-start:1px solid var(--line)}
-button{min-height:44px;margin:4px 4px 4px 0;padding:8px 14px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+*{box-sizing:border-box}
+body{font:15px/1.55 Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;padding:20px 16px 32px;overflow-wrap:anywhere;background:var(--bg);color:var(--fg);-webkit-text-size-adjust:100%}
+main{max-width:40rem;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:1.375rem;font-weight:500;line-height:1.3;margin:0}h2{font-size:1.0625rem;font-weight:500;line-height:1.35;margin:0 0 8px}
+p{margin:0 0 12px}p:empty{margin:0}
+header{display:flex;align-items:center;gap:12px;padding-inline:4px}header svg{width:40px;height:40px;flex:none;color:var(--accent)}
+section,#hero,#news{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+section>:last-child,section>details>:last-child{margin-bottom:0}
+#hero{display:flex;gap:16px;align-items:flex-start;--tone:var(--muted)}
+#hero[data-tone=ok]{--tone:var(--ok)}#hero[data-tone=info]{--tone:var(--accent)}#hero[data-tone=warn]{--tone:var(--warn)}#hero[data-tone=error]{--tone:var(--error)}
+.badge{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}
+.badge svg{width:24px;height:24px;display:none}.badge .i-idle{display:block}
+#hero[data-tone] .badge .i-idle{display:none}#hero[data-tone=idle] .badge .i-idle,#hero[data-tone=ok] .badge .i-ok,#hero[data-tone=info] .badge .i-info,#hero[data-tone=warn] .badge .i-warn,#hero[data-tone=error] .badge .i-warn{display:block}
+.grow{flex:1;min-width:0}#summary{margin:0;min-height:44px;display:flex;align-items:center;font-size:1.0625rem}
+#kit{margin:8px 0 0;font-size:.875rem;color:var(--muted)}
+#rollback{border-color:var(--warn)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block-start:16px}.actions:empty{display:none}
+button{min-height:44px;padding:8px 20px;font:inherit;font-weight:500;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid transparent;border-radius:999px;cursor:pointer}
+button:hover:enabled{background:color-mix(in srgb,var(--accent) 20%,transparent)}
 button.main{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.main:hover:enabled{background:color-mix(in srgb,var(--accent) 88%,var(--fg))}
+button.danger{color:var(--error);background:none;margin-inline-start:auto}button.danger:hover:enabled{background:color-mix(in srgb,var(--error) 12%,transparent)}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input{display:block;margin-block:8px;font:inherit;max-width:100%;width:22rem;box-sizing:border-box;padding:6px 8px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:6px}
-input::placeholder{color:var(--muted)}input[type=file]{padding:0;background:none;border:0}
-input::file-selector-button{min-height:44px;margin-inline-end:8px;padding:8px 14px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
-label{display:block;margin-block-start:8px}summary{cursor:pointer;padding-block:8px}dt{font-weight:600}dd{margin:0 0 8px;color:var(--muted)}
+input{display:block;margin-block:4px 0;min-height:44px;font:inherit;width:100%;padding:8px 12px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:10px}
+input::placeholder{color:var(--muted)}input[type=file]{padding:14px;background:none;border:2px dashed var(--line);cursor:pointer}
+input::file-selector-button{min-height:44px;margin-inline-end:12px;padding:8px 20px;font:inherit;font-weight:500;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:0;border-radius:999px;cursor:pointer}
+label{display:block;margin-block-start:16px;font-weight:500}.vrow{display:flex;gap:8px;align-items:flex-end}.vrow label{flex:1;min-width:0}.vrow input{font-weight:400}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}
+summary::after{content:'';width:8px;height:8px;margin-inline-start:auto;margin-inline-end:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg)}
+#v-probe{margin-block-start:16px}#v-probe:empty{display:none}
+#v-own{border-block-start:1px solid var(--line);margin-block-start:12px;padding-block-start:8px}
+#news{padding-block:8px}#news ul{margin:4px 0 12px;padding-inline-start:20px;color:var(--muted)}#news li{margin-block:4px}
+#facts{display:grid;grid-template-columns:fit-content(45%) 1fr;margin:0}
+dt,dd{padding-block:10px;border-block-end:1px solid var(--line)}dt{padding-inline-end:20px;color:var(--muted)}dd{margin:0;text-align:end}
+dt:last-of-type,dd:last-of-type{border-block-end:0;font-size:.8125rem}dd:last-of-type{color:var(--muted)}
+@media (max-width:26rem){#facts{display:block}dt{border:0;padding-block:10px 0;font-size:.875rem}dd{text-align:start;padding-block-start:2px}button.danger{margin-inline-start:0}.vrow{flex-direction:column;align-items:stretch}.vrow button{align-self:flex-start}}
+#result{position:sticky;bottom:12px;margin:0;padding:14px 18px;border-radius:12px;background:var(--field);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.18)}#result:empty{display:none}
 a{color:var(--accent)}.err{color:var(--error)}
 [hidden]{display:none}</style>
 <script>
 // Inside Home Assistant (a same-origin ingress frame, no sandbox) follow its theme: the dark flag and
 // its colours. Opened elsewhere, or when Home Assistant does not allow the look, the OS setting.
 // Runs here in the head, before the body is parsed, so the first paint already has the right look.
-const HA_COLORS={'--primary-background-color':'--bg','--secondary-background-color':'--field','--card-background-color':'--card','--primary-text-color':'--fg','--secondary-text-color':'--muted','--primary-color':'--accent','--text-primary-color':'--on-accent','--divider-color':'--line','--error-color':'--error'};
+const HA_COLORS={'--primary-background-color':'--bg','--secondary-background-color':'--field','--card-background-color':'--card','--primary-text-color':'--fg','--secondary-text-color':'--muted','--primary-color':'--accent','--text-primary-color':'--on-accent','--divider-color':'--line','--error-color':'--error','--success-color':'--ok','--warning-color':'--warn'};
 let themeSeen;
 function haTheme(){try{const p=window.parent;if(!p||p===window)return null;const h=p.document.querySelector('home-assistant'),hass=h&&h.hass;
  if(!hass||!hass.themes||typeof hass.themes.darkMode!=='boolean')return null;const cs=p.getComputedStyle(p.document.documentElement),colors={};
@@ -68,28 +96,30 @@ applyTheme();
 try{new MutationObserver(applyTheme).observe(window.parent.document.documentElement,{attributes:true,attributeFilter:['style','class']})}catch(_){}
 setInterval(applyTheme,2000);
 </script>
-<main><h1>Self-hosted Link</h1><p id="summary" role="status"></p><p id="kit" hidden></p>
+<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor" opacity=".14"/><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M17 23l6-6"/><path d="M18.5 13.5l2.5-2.5a5.7 5.7 0 018 8l-2.5 2.5"/><path d="M21.500 26.5L19 29a5.700 5.700 0 01-8-8l2.500-2.500"/></g></svg><h1>Self-hosted Link</h1></header>
+<div id="hero" data-tone="idle"><span class="badge"><svg class="i-idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01"/></svg><svg class="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11v7M12 6.5h.01"/></svg><svg class="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v8M12 18h.01"/></svg></span><div class="grow"><p id="summary" role="status"></p><p id="kit" hidden></p></div></div>
+<section id="rollback" hidden><h2 id="rb-title"></h2><p id="rb-help"></p><div class="actions"><button class="main" id="do-rollback"></button></div></section>
 <section id="install" hidden><h2 data-t="installTitle"></h2><p id="install-help" data-t="installHelp"></p>
-<input id="file" type="file" aria-labelledby="install-help" accept=".json,application/json"><button class="main" id="do-install" data-t="install"></button></section>
+<input id="file" type="file" aria-labelledby="install-help" accept=".json,application/json"><div class="actions"><button class="main" id="do-install" data-t="install"></button></div></section>
 <section id="migrate" hidden><h2 data-t="migrateTitle"></h2><p data-t="migrateHelp"></p>
-<button class="main" id="do-migrate" data-t="migrate"></button></section>
-<section id="manage" hidden><dl id="facts"></dl><p id="portal-help"></p><button id="do-portal"></button><br><button class="main" id="do-repair" data-t="repair"></button>
-<button id="do-remove" data-t="remove"></button><button id="do-undo" data-t="undo" hidden></button></section>
-<section id="official" hidden><h2 id="of-title"></h2><p id="of-help"></p><button id="do-official"></button></section>
-<section id="rollback" hidden><h2 id="rb-title"></h2><p id="rb-help"></p><button class="main" id="do-rollback"></button></section>
+<div class="actions"><button class="main" id="do-migrate" data-t="migrate"></button></div></section>
+<section id="account" hidden><h2 data-t="accountTitle"></h2><p id="portal-help"></p><div class="actions"><button class="main" id="do-portal"></button></div></section>
+<section id="manage" hidden><h2 data-t="manageTitle"></h2><dl id="facts"></dl><div class="actions"><button id="do-repair" data-t="repair"></button>
+<button id="do-undo" data-t="undo" hidden></button><button class="danger" id="do-remove" data-t="remove"></button></div></section>
 <section id="voice" hidden><h2 data-t="voiceTitle"></h2><p id="v-state" role="status"></p><p id="bv-state" role="status"></p>
 <details id="v-own"><summary data-t="ownVoiceTitle"></summary><p data-t="voiceHelp"></p>
-<label><span data-t="sttLabel"></span> <input id="v-stt" inputmode="url" placeholder="tcp://192.168.1.10:10300"></label><button class="vcheck" data-k="stt" data-t="check"></button>
-<label><span data-t="ttsLabel"></span> <input id="v-tts" inputmode="url" placeholder="tcp://192.168.1.10:10200"></label><button class="vcheck" data-k="tts" data-t="check"></button>
-<label><span data-t="ttsJaLabel"></span> <input id="v-tts_ja" inputmode="url" placeholder="tcp://192.168.1.10:10201"></label><button class="vcheck" data-k="tts_ja" data-t="check"></button>
-<p id="v-probe" role="status"></p><button class="main" id="do-voice" data-t="saveVoice"></button></details></section>
+<div class="vrow"><label><span data-t="sttLabel"></span> <input id="v-stt" inputmode="url" placeholder="tcp://192.168.1.10:10300"></label><button class="vcheck" data-k="stt" data-t="check"></button></div>
+<div class="vrow"><label><span data-t="ttsLabel"></span> <input id="v-tts" inputmode="url" placeholder="tcp://192.168.1.10:10200"></label><button class="vcheck" data-k="tts" data-t="check"></button></div>
+<div class="vrow"><label><span data-t="ttsJaLabel"></span> <input id="v-tts_ja" inputmode="url" placeholder="tcp://192.168.1.10:10201"></label><button class="vcheck" data-k="tts_ja" data-t="check"></button></div>
+<p id="v-probe" role="status"></p><div class="actions"><button class="main" id="do-voice" data-t="saveVoice"></button></div></details></section>
+<section id="official" hidden><h2 id="of-title"></h2><p id="of-help"></p><div class="actions"><button id="do-official"></button></div></section>
 <details id="news" hidden><summary id="news-title"></summary><ul id="news-list"></ul></details>
 <p id="result" role="status"></p></main>
 <script>
 const token=TOKEN;const haLang=()=>{try{return window.parent.document.querySelector('home-assistant').hass.language||''}catch(_){return ''}};const lang=(haLang()||navigator.language||'en').slice(0,2);const $=s=>document.querySelector(s);
 // 'cloud' before Core 2026.12, 'link' from it on, null when unknown (Link, with the menu named both ways).
 let era=ERA_JSON;const news=NEWS_JSON;
-const ALL={en:{installTitle:'Connect to your %LINK% server',installHelp:'Choose ha-connection.json from your server administrator. Home Assistant restarts once.',install:'Connect',repair:'Repair',remove:'Disconnect',working:'Working… Home Assistant may restart. Reopen this page in two minutes.',
+const ALL={en:{manageTitle:'Connection',accountTitle:'Account',installTitle:'Connect to your %LINK% server',installHelp:'Choose ha-connection.json from your server administrator. Home Assistant restarts once.',install:'Connect',repair:'Repair',remove:'Disconnect',working:'Working… Home Assistant may restart. Reopen this page in two minutes.',
 notInstalled:'Not connected yet.',checking:'Checking…',confirmRemove:'Disconnect and restore the original configuration? Home Assistant restarts.',
 core:'Home Assistant',shim:'%LINK% connection',server:'Server',lastCheck:'Last check',failed:'Stopped:',
 migrateTitle:'Move the existing %LINK% connection',migrateHelp:'An older self-hosted %LINK% copy is installed. Move it to this app so it keeps working after updates. Your %LINK% login stays; Home Assistant restarts once.',migrate:'Move to this app',undo:'Undo move',confirmUndo:'Put the older copy back? Home Assistant restarts.',
@@ -97,7 +127,7 @@ voiceTitle:'Voice',ownVoiceTitle:'Your own voice services (advanced)',voiceHelp:
 sttLabel:'Speech-to-text (STT)',ttsLabel:'Text-to-speech (TTS)',ttsJaLabel:'Text-to-speech for Japanese (optional)',voiceOn:'Voice: on',voiceOff:'Voice: off',voiceUnavailable:'Voice: stopped',voiceBadSettings:'the saved addresses are not valid; enter them again.',voiceNeedsUpdate:'Home Assistant changed; update this app.',noChange:'Nothing changed.',
 probe:{ok:'Responds as expected.',wrong_service:'Something answers, but not the expected Wyoming service.',unreachable:'No answer from this address.',cannot_check_loopback:'127.0.0.1 means Home Assistant’s own host; this app cannot check it. Save and try a voice command.'},
 reasons:{admin_required:'Only a Home Assistant administrator can do this.',bad_voice:'Use tcp:// followed by a private IP and port, and fill in both STT and TTS.',bad_voice_uri:'Use tcp:// followed by a private IP and port.',bad_request:'The request was not understood. Reload this page.',failed:'Something went wrong. Reload this page to see the current state, then try again.',ingress_only:'This page is out of date. Reload it.',restart_failed:'Home Assistant could not be restarted, so nothing was saved.',busy_backup:'Home Assistant is busy (for example with a backup). Try again in a few minutes.',not_installed:'Connect first.',voice_pending:'This Home Assistant uses local voice through %LINK%. Moving it will be possible in a later version.',unknown_layout:'The installed %LINK% copy is not one this app knows; nothing was changed.',use_undo:'Use Undo move instead.',nothing_to_undo:'There is nothing to undo.',no_previous_copy:'No older copy found.',already_installed:'Already connected.',previous_setup_app:'An older setup app installed %LINK% here. Moving it to this app is not available yet.',custom_cloud_exists:'Another custom %LINK% integration is installed.',cloud_login_exists:'A %LINK% login already exists; it is kept as is.',cloud_configured:'configuration.yaml already has a cloud: section.',configuration_unreadable:'configuration.yaml could not be read safely. Check it for a top-level key that appears twice, a << merge key or a second --- document, fix it and try again.',check_failed:'Home Assistant rejected the configuration; nothing was changed.',logged_in:'Sign out of %LINK% first.',configuration_changed:'configuration.yaml changed since setup; edit it by hand or keep the connection.',not_connection_file:'This is not a connection file.',bad_server_address:'The server address in the file is not valid.',fragment_mismatch:'The file was edited; ask for a new one.',bad_keys:'The keys in the file are not valid.',not_json:'This is not a connection file.',unsafe_file:'A file or folder this app needs is missing or is not a normal one (for example a link), so nothing was changed. Ask your server administrator.',busy:'Another action is running.',restart_needed:'The change was made, but Home Assistant’s configuration check failed or it could not be restarted. Check Settings → System → Repairs, then restart Home Assistant to finish.'}},
-ko:{installTitle:'%LINK% 서버에 연결',installHelp:'서버 관리자에게 받은 ha-connection.json을 선택하세요. Home Assistant가 한 번 재시작됩니다.',install:'연결',repair:'복구',remove:'연결 해제',working:'작업 중… Home Assistant가 재시작될 수 있습니다. 2분 뒤 이 화면을 다시 여세요.',
+ko:{manageTitle:'연결',accountTitle:'계정',installTitle:'%LINK% 서버에 연결',installHelp:'서버 관리자에게 받은 ha-connection.json을 선택하세요. Home Assistant가 한 번 재시작됩니다.',install:'연결',repair:'복구',remove:'연결 해제',working:'작업 중… Home Assistant가 재시작될 수 있습니다. 2분 뒤 이 화면을 다시 여세요.',
 notInstalled:'아직 연결되지 않았습니다.',checking:'확인 중…',confirmRemove:'연결을 해제하고 원래 설정으로 되돌릴까요? Home Assistant가 재시작됩니다.',
 core:'Home Assistant',shim:'%LINK% 연결',server:'서버',lastCheck:'마지막 확인',failed:'중지됨:',
 migrateTitle:'기존 %LINK% 연결 옮기기',migrateHelp:'예전 방식의 자체 %LINK% 사본이 설치돼 있습니다. 업데이트 뒤에도 계속 동작하도록 이 앱으로 옮기세요. %LINK% 로그인은 그대로이고 Home Assistant가 한 번 재시작됩니다.',migrate:'이 앱으로 옮기기',undo:'옮기기 되돌리기',confirmUndo:'예전 사본으로 되돌릴까요? Home Assistant가 재시작됩니다.',
@@ -105,7 +135,7 @@ voiceTitle:'음성',ownVoiceTitle:'직접 운영하는 음성 서비스(고급)'
 sttLabel:'음성 인식(STT)',ttsLabel:'음성 합성(TTS)',ttsJaLabel:'일본어 음성 합성(선택 사항)',voiceOn:'음성: 켜짐',voiceOff:'음성: 꺼짐',voiceUnavailable:'음성: 멈춤',voiceBadSettings:'저장된 주소가 올바르지 않습니다. 다시 입력하세요.',voiceNeedsUpdate:'Home Assistant가 바뀌었습니다. 이 앱을 업데이트하세요.',noChange:'바뀐 것이 없습니다.',
 probe:{ok:'정상 응답합니다.',wrong_service:'응답은 있지만 기대한 Wyoming 서비스가 아닙니다.',unreachable:'이 주소에서 응답이 없습니다.',cannot_check_loopback:'127.0.0.1은 Home Assistant 자신의 주소라 이 앱에서는 확인할 수 없습니다. 저장한 뒤 음성 명령으로 확인하세요.'},
 reasons:{admin_required:'Home Assistant 관리자만 이 작업을 할 수 있습니다.',bad_voice:'tcp:// 뒤에 사설 IP와 포트를 쓰고, STT와 TTS를 모두 입력하세요.',bad_voice_uri:'tcp:// 뒤에 사설 IP와 포트를 쓰세요.',bad_request:'요청을 이해하지 못했습니다. 이 화면을 새로고침하세요.',failed:'문제가 생겼습니다. 이 화면을 새로고침해 현재 상태를 확인한 뒤 다시 시도하세요.',ingress_only:'화면이 오래됐습니다. 새로고침하세요.',restart_failed:'Home Assistant를 재시작하지 못해 저장하지 않았습니다.',busy_backup:'Home Assistant가 다른 작업(백업 등)을 하고 있습니다. 몇 분 뒤 다시 시도하세요.',not_installed:'먼저 연결하세요.',voice_pending:'이 Home Assistant는 %LINK%를 통한 로컬 음성을 씁니다. 옮기기는 이후 버전에서 지원할 예정입니다.',unknown_layout:'설치된 %LINK% 사본을 알아볼 수 없어 아무것도 바꾸지 않았습니다.',use_undo:'대신 옮기기 되돌리기를 쓰세요.',nothing_to_undo:'되돌릴 것이 없습니다.',no_previous_copy:'예전 사본이 없습니다.',already_installed:'이미 연결돼 있습니다.',previous_setup_app:'이전 설치 앱으로 설치된 %LINK%가 있습니다. 이 앱으로 옮기는 기능은 아직 없습니다.',custom_cloud_exists:'다른 사용자 지정 %LINK% 통합 구성 요소가 설치돼 있습니다.',cloud_login_exists:'기존 %LINK% 로그인이 있어 그대로 둡니다.',cloud_configured:'configuration.yaml에 이미 cloud: 설정이 있습니다.',configuration_unreadable:'configuration.yaml을 안전하게 읽을 수 없습니다. 최상위 키가 두 번 나오거나 << 병합 키나 두 번째 --- 문서가 있는지 확인해 고친 뒤 다시 시도하세요.',check_failed:'Home Assistant가 설정을 거부해 아무것도 바꾸지 않았습니다.',logged_in:'먼저 %LINK%에서 로그아웃하세요.',configuration_changed:'설치 뒤 configuration.yaml이 바뀌었습니다.',not_connection_file:'연결 파일이 아닙니다.',bad_server_address:'파일의 서버 주소가 올바르지 않습니다.',fragment_mismatch:'파일이 수정됐습니다. 새 파일을 받으세요.',bad_keys:'파일의 키가 올바르지 않습니다.',not_json:'연결 파일이 아닙니다.',unsafe_file:'이 앱에 필요한 파일이나 폴더가 없거나 일반 파일·폴더가 아니어서(예: 링크) 아무것도 바꾸지 않았습니다. 서버 관리자에게 문의하세요.',busy:'다른 작업이 진행 중입니다.',restart_needed:'변경은 적용됐지만 Home Assistant 설정 검사가 실패했거나 재시작하지 못했습니다. 설정 → 시스템 → 문제 해결 항목을 확인한 뒤 Home Assistant를 재시작해 마무리하세요.'}},
-ja:{installTitle:'%LINK%サーバーに接続',installHelp:'サーバー管理者から受け取ったha-connection.jsonを選択してください。Home Assistantが一度再起動します。',install:'接続',repair:'修復',remove:'接続解除',working:'処理中…Home Assistantが再起動する場合があります。2分後にこの画面を開き直してください。',
+ja:{manageTitle:'接続',accountTitle:'アカウント',installTitle:'%LINK%サーバーに接続',installHelp:'サーバー管理者から受け取ったha-connection.jsonを選択してください。Home Assistantが一度再起動します。',install:'接続',repair:'修復',remove:'接続解除',working:'処理中…Home Assistantが再起動する場合があります。2分後にこの画面を開き直してください。',
 notInstalled:'まだ接続されていません。',checking:'確認中…',confirmRemove:'接続を解除して元の設定に戻しますか？Home Assistantが再起動します。',
 core:'Home Assistant',shim:'%LINK%接続',server:'サーバー',lastCheck:'最終確認',failed:'停止中：',
 migrateTitle:'既存の%LINK%接続を移行',migrateHelp:'以前の方式でセルフホストした%LINK%のコピーがインストールされています。更新後も動作するようこのアプリへ移行してください。%LINK%のログインはそのままで、Home Assistantが一度再起動します。',migrate:'このアプリへ移行',undo:'移行を元に戻す',confirmUndo:'以前のコピーに戻しますか？Home Assistantが再起動します。',
@@ -216,7 +246,8 @@ function kitLine(s){const r=s.recovery||{},K=M.kit,d=v=>new Date(v).toLocaleDate
 function fact(k,v){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('#facts').append(dt,dd)}
 // While Home Assistant restarts, the admin check cannot answer and /status is refused: ask again soon.
 let loadTimer=0,loadTries=0;
-function loadLater(){$('#summary').textContent=L.checking;clearTimeout(loadTimer);loadTimer=setTimeout(load,Math.min(60000,5000*2**Math.min(loadTries++,4)))}
+function tone(t){$('#hero').dataset.tone=t}
+function loadLater(){tone('idle');$('#summary').textContent=L.checking;clearTimeout(loadTimer);loadTimer=setTimeout(load,Math.min(60000,5000*2**Math.min(loadTries++,4)))}
 async function load(){$('#summary').textContent=L.checking;try{const r=await fetch('./status');if(!r.ok){loadLater();return}
  const s=await r.json();loadTries=0;
  const se=s.era==='cloud'||s.era==='link'?s.era:null;if(se!==era)setEra(se);
@@ -224,17 +255,19 @@ async function load(){$('#summary').textContent=L.checking;try{const r=await fet
  $('#install').hidden=s.installed||canMove||(m.reason&&m.reason!=='no_previous_copy');$('#migrate').hidden=!canMove;
  $('#manage').hidden=!s.installed;$('#voice').hidden=!s.installed;$('#facts').textContent='';$('#official').hidden=!s.installed;
  $('#do-undo').hidden=s.kind!=='migrated';$('#do-remove').hidden=s.kind==='migrated';
- $('#kit').hidden=true;
+ $('#kit').hidden=true;$('#account').hidden=true;
+ tone(m.reason&&m.reason!=='no_previous_copy'&&!canMove?'warn':'info');
  if(!s.installed){$('#summary').textContent=canMove||!m.reason||m.reason==='no_previous_copy'?L.notInstalled:reason(m.reason);return}
  kitLine(s);
  const ob=$('#do-official');$('#of-title').textContent=O.title;
- if(s.paused){const pl=s.last||{};$('#summary').textContent=pl.state==='switch_stuck'?O.events.switch_stuck+SP+reason(pl.reason||''):O.paused;$('#manage').hidden=true;$('#voice').hidden=true;$('#rollback').hidden=true;
+ if(s.paused){tone('warn');const pl=s.last||{};$('#summary').textContent=pl.state==='switch_stuck'?O.events.switch_stuck+SP+reason(pl.reason||''):O.paused;$('#manage').hidden=true;$('#voice').hidden=true;$('#rollback').hidden=true;
   $('#of-help').textContent=O.backHelp;ob.textContent=O.back;ob.className='main';ob.dataset.a='back';return}
  $('#of-help').textContent=O.help;ob.textContent=O.use;ob.className='';ob.dataset.a='use';
  const shim=s.shim||{},last=s.last||{},running=shim.state==='running';
  const offline=running&&shim.logged_in===true&&shim.iot_connected===false;
  $('#summary').textContent=!shim.state?M.starting:(!running?(M.states[shim.state]||shim.state):(offline?M.offline:(s.logged_in?M.signedIn:M.signIn)));
- $('#do-portal').textContent=M.portal;$('#portal-help').textContent=M.portalHelp;$('#do-portal').hidden=$('#portal-help').hidden=!(running&&s.logged_in);
+ tone(!shim.state?'idle':!running?'error':offline?'warn':s.logged_in?'ok':'info');
+ $('#do-portal').textContent=M.portal;$('#portal-help').textContent=M.portalHelp;$('#account').hidden=!(running&&s.logged_in);
  fact(L.shim,M.states[shim.state]||shim.state||'-');
  if(running&&typeof shim.remote_connected==='boolean')fact(M.remote,shim.remote_connected?M.on:M.off);
  fact(L.lastCheck,last.at?(M.events[last.state]||last.state)+' · '+new Date(last.at).toLocaleString(lg):'-');
@@ -294,7 +327,7 @@ if(l==='ko'||l==='ja')for(const p of document.querySelectorAll('p'))p.hidden=p.l
 # users (Core starting): no token, and it loads the page again by itself.
 CHECKING_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5">
-<title>Self-hosted Link</title><style>body{font-family:system-ui,sans-serif;margin:2em}</style></head>
+<title>Self-hosted Link</title><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:15vh 16px;text-align:center}</style></head>
 <body><p lang="en">Checking…</p><p lang="ko" hidden>확인 중…</p><p lang="ja" hidden>確認中…</p>
 """ + ONE_LANGUAGE + "</body></html>"
 
@@ -302,7 +335,7 @@ CHECKING_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 # Shown when someone who is not an administrator opens the page by its address.
 ADMIN_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Self-hosted Link</title><style>body{font-family:system-ui,sans-serif;margin:2em}</style></head>
+<title>Self-hosted Link</title><style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:15vh 16px;text-align:center}</style></head>
 <body><p lang="en">Only a Home Assistant administrator can open this page.</p>
 <p lang="ko" hidden>Home Assistant 관리자만 이 화면을 열 수 있습니다.</p>
 <p lang="ja" hidden>この画面を開けるのはHome Assistantの管理者だけです。</p>
