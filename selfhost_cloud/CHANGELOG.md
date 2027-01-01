@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.20.0
+
+**English**
+
+- The app's page has a new look: the current state at the top, and account, connection and voice on separate cards.
+
+**한국어**
+
+- 앱 화면을 새로 디자인했습니다. 맨 위에 현재 상태를 보여 주고, 계정, 연결, 음성을 카드로 나눴습니다.
+
+**日本語**
+
+- アプリの画面を新しいデザインにしました。一番上に現在の状態を表示し、アカウント、接続、音声をカードに分けました。
+
 ## 1.19.4
 
 **English**
