@@ -1161,7 +1161,7 @@ class Manager:
             if not self.installed():
                 return self._event("not_installed")
             try:
-                self._announce_changes()
+                self._drop_change_notice()
             except Exception:  # noqa: BLE001 - a notice must never stop the watch
                 pass
             try:
@@ -1678,31 +1678,18 @@ class Manager:
                    text[LANGUAGES.index(home_language(self.supervisor))]
                    + f"\n\n(code: {kind}{':' + reason if reason else ''})", NOTIFICATION_ID)
 
-    def _announce_changes(self) -> None:
-        """Once per app version (an update, or the first watch after setup): what changed, in
-        Home Assistant's language (English when it is unknown). Tried again on a later pass
-        while Home Assistant does not answer."""
+    def _drop_change_notice(self) -> None:
+        """Versions up to 1.20.0 posted what changed as a notification. The owner wants no
+        notice about new versions (the app page and Home Assistant's update window show the
+        changes), so take down one that is still there. Tried again while it fails."""
         state = self._load()
-        if self.app_version == "dev" or state.get("announced_version") == self.app_version:
+        if "announced_version" not in state:
             return
-        item = changes.entry(self.app_version)
-        if item is not None:
-            config = None
-            try:
-                if self.supervisor.core_running():
-                    config = self.supervisor.core_config()
-            except Exception:  # noqa: BLE001 - retried on the next pass
-                config = None
-            if not isinstance(config, dict):
-                return
-            era = self.era()
-            try:
-                self.supervisor.notify(f"{product(era)} {self.app_version}",
-                                       changes.message(item, language(config.get("language")) or "en", era),
-                                       CHANGES_NOTIFICATION_ID)
-            except Exception:  # noqa: BLE001 - retried on the next pass
-                return
-        state["announced_version"] = self.app_version
+        try:
+            self.supervisor.dismiss(CHANGES_NOTIFICATION_ID)
+        except Exception:  # noqa: BLE001 - retried on the next pass
+            return
+        del state["announced_version"]
         self._save(state)
 
     @staticmethod

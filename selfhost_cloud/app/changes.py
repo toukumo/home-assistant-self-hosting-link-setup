@@ -17,8 +17,6 @@ from naming import LANGUAGES, fill
 
 FILE = Path(__file__).with_name("changes.json")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
-HEADING = {"en": "What's new in this version:", "ko": "이번 버전에서 바뀐 점:",
-           "ja": "このバージョンの変更点："}
 LABEL = {"en": "English", "ko": "한국어", "ja": "日本語"}
 
 
@@ -72,11 +70,6 @@ def entry(version: str, path: Path = FILE) -> dict | None:
 
 def lines(item: dict, lang: str, era: str | None) -> list:
     return [fill(text, era, LANGUAGES.index(lang)) for text in item[lang]]
-
-
-def message(item: dict, lang: str, era: str | None) -> str:
-    """Notification text in one language."""
-    return HEADING[lang] + "\n" + "\n".join("- " + text for text in lines(item, lang, era))
 
 
 def page(item: dict | None) -> dict | None:
