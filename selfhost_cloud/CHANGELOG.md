@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.20.1
+
+**English**
+
+- The app no longer sends a notification about what changed in a new version. You can still see it on the app's page and in the update window.
+
+**한국어**
+
+- 새 버전의 변경점을 알림으로 보내지 않습니다. 변경점은 앱 화면과 업데이트 창에서 볼 수 있습니다.
+
+**日本語**
+
+- 新しいバージョンの変更点を通知しなくなりました。変更点はアプリの画面と更新画面で確認できます。
+
 ## 1.20.0
 
 **English**
@@ -140,17 +154,3 @@
 
 - 基本音声はHome Assistantの再起動が終わってから使用言語を読み取り、毎日確認し直します。
 - Piperで日本語を有効にする必要があるときは画面でお知らせします。
-
-## 1.16.0
-
-**English**
-
-- Basic voice: when no voice services are set, the app installs the official Whisper and Piper apps and connects them, so Link voice always works.
-
-**한국어**
-
-- 기본 음성: 음성 서비스를 설정하지 않았으면 공식 Whisper·Piper 앱을 설치하고 연결해 Link 음성이 항상 동작하게 합니다.
-
-**日本語**
-
-- 基本音声：音声サービスが未設定なら公式のWhisper・Piperアプリをインストールして接続し、Linkの音声が常に使えるようにします。
